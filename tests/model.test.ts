@@ -17,9 +17,9 @@ import {
   uid,
 } from "../src/model.ts";
 
-test("starter collections contain the legacy variants and new bathroom and kitchen fixtures", () => {
-  assert.equal(validateCatalogue(catalogue).length, 29);
-  assert.equal(catalogue.flatMap((t) => t.variants).length, 61);
+test("starter collections contain the legacy variants and bathroom, kitchen and decor pieces", () => {
+  assert.equal(validateCatalogue(catalogue).length, 35);
+  assert.equal(catalogue.flatMap((t) => t.variants).length, 67);
   validatePlan(starter("Shop", catalogue));
   validatePlan(starter("Home", catalogue));
 });

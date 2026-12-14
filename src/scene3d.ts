@@ -1,11 +1,42 @@
 import { furnitureWorkshop } from "./furniture3d.ts";
 import * as T from "three";
-import type { Plan, Item } from "./model.ts";
+import type { Plan } from "./model.ts";
+import { floorSurface, plaster } from "./surfaces.ts";
 import { floorPattern, floorId } from "./flooring.ts";
-export function buildScene(p: Plan) {
+export function buildScene(p: Plan, invalidate = () => {}) {
   const root = new T.Group();
-  const furniture = furnitureWorkshop();
-  const textures: T.Texture[] = [];
+  const furniture = furnitureWorkshop(invalidate);
+  const paint = plaster();
+  const textures: T.Texture[] = [paint];
+  const finishes = new Map<string, T.Texture>();
+  function finish(name: string) {
+    const cached = finishes.get(name);
+    if (cached) return cached;
+    const texture = new T.TextureLoader().load(
+      "/materials/" + name + "_diff_1k.jpg",
+      invalidate,
+    );
+    texture.wrapS = texture.wrapT = T.RepeatWrapping;
+    texture.anisotropy = 4;
+    textures.push(texture);
+    finishes.set(name, texture);
+    return texture;
+  }
+  const wallFinish = new T.MeshStandardMaterial({
+    color: "#f2ede3",
+    roughness: 0.89,
+    bumpMap: paint,
+    bumpScale: 0.0005,
+    vertexColors: true,
+  });
+  const handle = new T.MeshStandardMaterial({
+    color: "#a79880",
+    metalness: 0.9,
+    roughness: 0.29,
+  });
+  const doorFinish = furniture.material("#c5ae8d", "wood");
+  const doorPanel = furniture.material("#d4c2a6", "wood");
+
   const ceilings = new T.Group();
   ceilings.name = "walkthrough-ceilings";
   ceilings.visible = false;
@@ -28,8 +59,8 @@ export function buildScene(p: Plan) {
   ) => {
     const o = new T.Mesh(g, m);
     o.position.set(x, y, z);
-    o.castShadow = true;
-    o.receiveShadow = true;
+    o.castShadow = !m.transparent;
+    o.receiveShadow = !m.transparent;
     parent.add(o);
     return o;
   };
@@ -42,19 +73,47 @@ export function buildScene(p: Plan) {
     y: number,
     z: number,
     color: string,
-  ) =>
-    mesh(
-      new T.BoxGeometry(
-        Math.max(w, 0.01),
-        Math.max(h, 0.01),
-        Math.max(d, 0.01),
-      ),
-      mat(color),
-      parent,
-      x,
-      y,
-      z,
+  ) => {
+    const wall = color === "#eee9df";
+    const geo = new T.BoxGeometry(
+      Math.max(w, 0.01),
+      Math.max(h, 0.01),
+      Math.max(d, 0.01),
+      1,
+      wall ? 16 : 1,
+      1,
     );
+    if (wall) {
+      const pos = geo.attributes.position;
+      const tones = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
+      for (let k = 0; k < pos.count; k++) {
+        const elevation = y + pos.getY(k);
+        const shade = 1 - 0.39 * Math.exp(-Math.max(0, elevation - 0.08) * 6);
+        tones.setXYZ(k, shade, shade, shade);
+      }
+      geo.setAttribute("color", tones);
+    }
+    const surface =
+      color === "#eee9df"
+        ? wallFinish
+        : color === "#c5ae8d"
+          ? doorFinish
+          : color === "#d4c2a6"
+            ? doorPanel
+            : color === "#686b62"
+              ? handle
+              : mat(color);
+    if (
+      surface === wallFinish ||
+      surface === doorPanel ||
+      surface === doorFinish
+    ) {
+      const uv = geo.attributes.uv;
+      for (let k = 0; k < uv.count; k++)
+        uv.setXY(k, uv.getX(k) * w + x, uv.getY(k) * h + y);
+    }
+    return mesh(geo, surface, parent, x, y, z);
+  };
   for (const r of p.rooms) {
     const shape = new T.Shape(
       r.points.map((q) => new T.Vector2(q.x / 1000, -q.y / 1000)),
@@ -67,6 +126,7 @@ export function buildScene(p: Plan) {
       0.005,
       0,
     );
+    floor.castShadow = false;
     floor.rotation.x = -Math.PI / 2;
     const roomWalls = p.walls.filter((w) =>
       r.points.some((q, k) => {
@@ -100,6 +160,9 @@ export function buildScene(p: Plan) {
       ceilingHeight,
       0,
     );
+    // Three includes shadow receivers in the variance shadow map. Keep the
+    // ceiling and light cover out of it so they do not block interior light.
+    ceiling.castShadow = ceiling.receiveShadow = false;
     ceiling.rotation.x = -Math.PI / 2;
     ceiling.name = "ceiling-" + r.id;
     // Ceiling fixtures and soft room light remain independent of the camera.
@@ -121,10 +184,26 @@ export function buildScene(p: Plan) {
       ceilingHeight - 0.04,
       center.z,
     );
-    const roomLight = new T.PointLight("#fff2dc", 18, 9, 2);
+    shade.castShadow = shade.receiveShadow = false;
+    const roomLight = new T.PointLight("#fff2dc", 5, 4.5, 2);
     roomLight.position.set(center.x, ceilingHeight - 0.18, center.z);
     ceilings.add(roomLight);
-    if (r.floor) {
+    if (r.floor && r.floor.material !== "concrete") {
+      const kind = r.floor.material;
+      const scan =
+        kind === "wood" || kind === "herringbone"
+          ? "oak_veneer_01"
+          : kind === "carpet"
+            ? "poly_wool_herringbone"
+            : "marble_01";
+      floor.material.dispose();
+      floor.material = floorSurface(r.floor, finish(scan));
+      const originX = Math.min(...r.points.map((v) => v.x)) / 1000;
+      const originY = Math.min(...r.points.map((v) => v.y)) / 1000;
+      const { uv, position } = floor.geometry.attributes;
+      for (let k = 0; k < uv.count; k++)
+        uv.setXY(k, position.getX(k) - originX, -position.getY(k) - originY);
+    } else if (r.floor) {
       const xs = r.points.map((q) => q.x),
         ys = r.points.map((q) => q.y),
         x = Math.min(...xs),
@@ -134,6 +213,7 @@ export function buildScene(p: Plan) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" preserveAspectRatio="none" viewBox="${x} ${y} ${w} ${h}"><defs>${floorPattern(r.id, r.floor, { x, y })}</defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${floorId(r.id)})"/></svg>`;
       const texture = new T.TextureLoader().load(
         "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+        invalidate,
       );
       texture.colorSpace = T.SRGBColorSpace;
       textures.push(texture);
@@ -196,7 +276,8 @@ export function buildScene(p: Plan) {
         const glass = new T.MeshStandardMaterial({
           color: "#b5d6df",
           transparent: true,
-          opacity: 0.3,
+          opacity: 0.16,
+          depthWrite: false,
           roughness: 0.1,
         });
         mesh(
@@ -207,8 +288,39 @@ export function buildScene(p: Plan) {
           (top + bottom) / 2,
           0,
         );
-        for (const x of [a, b])
-          box(g, 0.04, top - bottom, 0.08, x, (top + bottom) / 2, 0, "#f9f7ef");
+        const mid = (a + b) / 2;
+        box(
+          g,
+          b - a + 0.1,
+          0.044,
+          thick + 0.12,
+          mid,
+          bottom - 0.015,
+          0,
+          "#f9f7ef",
+        );
+        for (const x of b - a > 1.1 ? [a, mid, b] : [a, b]) {
+          box(
+            g,
+            0.066,
+            top - bottom,
+            0.085,
+            x,
+            (top + bottom) / 2,
+            0,
+            "#f9f7ef",
+          );
+          box(
+            g,
+            0.078,
+            top - bottom,
+            0.036,
+            x,
+            (top + bottom) / 2,
+            0,
+            "#686b62",
+          );
+        }
         for (const y of [bottom, top])
           box(g, b - a, 0.04, 0.08, (a + b) / 2, y, 0, "#f9f7ef");
       }
@@ -333,199 +445,35 @@ export function buildScene(p: Plan) {
     }
   }
   for (const i of p.items) {
-    const detailed = furniture.make(i);
-    if (detailed) {
-      detailed.position.set(i.x / 1000, 0, i.y / 1000);
-      detailed.rotation.y = (-i.rotation * Math.PI) / 180;
-      root.add(detailed);
-      continue;
-    }
-
-    const g = new T.Group();
-    g.position.set(i.x / 1000, 0, i.y / 1000);
-    g.rotation.y = (-i.rotation * Math.PI) / 180;
-    root.add(g);
-    const w = i.variant.width / 1000,
-      d = i.variant.depth / 1000,
-      c = i.appearance?.frontColor || i.variant.color,
-      a = i.appearance?.accentColor || "#e9e2d6",
-      metal = i.appearance?.hardwareColor || "#737a77",
-      top = i.appearance?.topColor || a;
-    const b = (
-      ww: number,
-      h: number,
-      dd: number,
-      x: number,
-      y: number,
-      z: number,
-      color = c,
-    ) => box(g, ww, h, dd, x, y, z, color);
-    const ellipse = (
-      ww: number,
-      h: number,
-      dd: number,
-      x: number,
-      y: number,
-      z: number,
-      color = c,
-    ) => {
-      const o = mesh(
-        new T.CylinderGeometry(1, 1, h, 40),
-        mat(color),
-        g,
-        x,
-        y,
-        z,
-      );
-      o.scale.set(ww / 2, 1, dd / 2);
-    };
-    const legs = (h: number) => {
-      for (const x of [-w * 0.36, w * 0.36])
-        for (const z of [-d * 0.36, d * 0.36])
-          b(0.045, h, 0.045, x, h / 2, z, metal);
-    };
-    if (i.shape === "sofa") {
-      b(w, 0.25, d, 0, 0.25, 0);
-      b(w, 0.5, d * 0.17, 0, 0.6, -d * 0.415);
-      for (const x of [-w * 0.46, w * 0.46]) b(w * 0.08, 0.35, d, x, 0.5, 0);
-      const n = i.appearance?.detailCount || 3;
-      for (let k = 0; k < n; k++)
-        b(
-          (w * 0.84) / n - 0.015,
-          0.15,
-          d * 0.72,
-          -w * 0.42 + (w * 0.84 * (k + 0.5)) / n,
-          0.45,
-          d * 0.06,
-          a,
-        );
-      for (let k = 0; k < n; k++)
-        b(
-          (w * 0.8) / n - 0.025,
-          0.28,
-          0.12,
-          -w * 0.4 + (w * 0.8 * (k + 0.5)) / n,
-          0.67,
-          -d * 0.28,
-          a,
-        );
-      legs(0.12);
-    } else if (i.shape === "bed") {
-      b(w, 0.25, d, 0, 0.22, 0);
-      b(w * 0.97, 0.2, d * 0.95, 0, 0.44, 0, a);
-      b(w, 0.85, 0.08, 0, 0.45, -d / 2 + 0.04);
-      for (const x of [-w * 0.24, w * 0.24])
-        b(w * 0.4, 0.12, d * 0.18, x, 0.59, -d * 0.32, "#f5f0e8");
-      b(w * 0.98, 0.035, d * 0.57, 0, 0.555, d * 0.2, c);
-      legs(0.12);
-    } else if (i.shape === "chair") {
-      legs(0.43);
-      b(w, 0.09, d, 0, 0.475, 0);
-      b(w, 0.43, 0.07, 0, 0.72, -d * 0.44);
-    } else if (i.shape === "table" || i.typeId === "desk") {
-      legs(0.71);
-      if (i.appearance?.form === "ellipse") ellipse(w, 0.06, d, 0, 0.74, 0);
-      else b(w, 0.06, d, 0, 0.74, 0);
-    } else if (i.shape === "toilet") {
-      ellipse(w * 0.8, 0.38, d * 0.65, 0, 0.21, d * 0.13, "#f1f0e9");
-      ellipse(w, 0.07, d * 0.67, 0, 0.43, d * 0.13, "#ffffff");
-      ellipse(w * 0.63, 0.008, d * 0.43, 0, 0.47, d * 0.13, "#b9d0d1");
-      b(w * 0.85, 0.65, d * 0.25, 0, 0.34, -d * 0.36, "#eeeef0");
-    } else if (i.shape === "bathtub" || i.shape === "bath") {
-      b(w, 0.5, d, 0, 0.25, 0, "#f6f3eb");
-      b(w * 0.82, 0.015, d * 0.68, 0, 0.505, 0, "#afc7c6");
-      b(w, 0.055, d * 0.12, 0, 0.52, -d * 0.44, "#fff9ef");
-      b(w, 0.055, d * 0.12, 0, 0.52, d * 0.44, "#fff9ef");
-      b(0.035, 0.22, 0.035, -w * 0.35, 0.62, -d * 0.37, metal);
-      b(0.035, 0.03, 0.16, -w * 0.35, 0.73, -d * 0.3, metal);
-    } else if (i.shape === "shower") {
-      b(w, 0.08, d, 0, 0.04, 0, "#f1f1e8");
-      const glass = new T.MeshStandardMaterial({
-        color: "#a9ccd0",
-        transparent: true,
-        opacity: 0.25,
-      });
-      mesh(new T.BoxGeometry(w, 1.9, 0.02), glass, g, 0, 1, -d / 2);
-      mesh(new T.BoxGeometry(0.02, 1.9, d), glass, g, -w / 2, 1, 0);
-      b(0.025, 1.5, 0.025, w * 0.3, 1.2, -d * 0.43, metal);
-      b(0.22, 0.035, 0.22, w * 0.3, 1.96, -d * 0.32, metal);
-      b(0.12, 0.025, 0.12, 0, 0.09, 0, metal);
-      for (const x of [-w / 2, w / 2])
-        b(0.025, 1.9, 0.025, x, 1, -d / 2, metal);
-    } else if (i.shape === "basin") {
-      b(w * 0.4, 0.7, d * 0.4, 0, 0.35, 0, "#e9e6df");
-      ellipse(w, 0.13, d, 0, 0.8, 0, "#f8f6ef");
-      ellipse(w * 0.72, 0.012, d * 0.65, 0, 0.87, 0, "#acc8c9");
-    } else if (i.shape === "ellipse") {
-      ellipse(w, 0.65, d, 0, 0.325, 0);
-    } else {
-      const h =
-        i.typeId === "wardrobe"
-          ? 2.1
-          : i.shape === "fridge" || i.typeId === "home-fridge"
-            ? 1.85
-            : i.shape === "shelf" || i.shape === "rack"
-              ? 1.7
-              : 0.88;
-      b(w, h, d, 0, h / 2, 0);
-      b(w + 0.02, 0.045, d + 0.02, 0, h + 0.022, 0, top);
-      const n = Math.max(1, Math.round(w / 0.6));
-      for (let k = 0; k < n; k++) {
-        b(
-          w / n - 0.012,
-          h - 0.12,
-          0.016,
-          -w / 2 + (w * (k + 0.5)) / n,
-          h / 2,
-          d / 2 + 0.009,
-          c,
-        );
-        b(
-          Math.min(0.16, (w / n) * 0.5),
-          0.018,
-          0.025,
-          -w / 2 + (w * (k + 0.5)) / n,
-          h - 0.13,
-          d / 2 + 0.03,
-          metal,
-        );
-      }
-      const fixture =
-        i.appearance?.fixture ||
-        (i.typeId === "kitchen-sink"
-          ? "sink"
-          : i.shape === "hob"
-            ? "hob"
-            : undefined);
-      if (fixture === "hob") {
-        b(w * 0.85, 0.025, d * 0.75, 0, h + 0.06, 0, "#282d2d");
-        for (const x of [-w * 0.22, w * 0.22])
-          for (const z of [-d * 0.2, d * 0.2])
-            ellipse(w * 0.23, 0.008, d * 0.23, x, h + 0.078, z, "#606a68");
-      }
-      if (fixture === "sink" || fixture === "basin") {
-        ellipse(w * 0.74, 0.018, d * 0.65, 0, h + 0.05, 0, "#8fabad");
-        b(0.025, 0.25, 0.025, 0, h + 0.16, -d * 0.3, metal);
-        b(0.025, 0.025, 0.17, 0, h + 0.28, -d * 0.2, metal);
-      }
-    }
+    const model = furniture.make(i);
+    model.position.set(i.x / 1000, 0, i.y / 1000);
+    model.rotation.y = (-i.rotation * Math.PI) / 180;
+    root.add(model);
   }
+  furniture.prepare(walls);
   return {
     root,
     walls,
     ceilings,
     updateDoors(position: T.Vector3, dt: number, walk: boolean) {
+      let changed = false;
       for (const door of doors) {
         const near =
           Math.hypot(position.x - door.center.x, position.z - door.center.z) <
           1.55;
         const target = walk && near ? door.open : door.closed;
-        door.pivot.rotation.y = T.MathUtils.lerp(
-          door.pivot.rotation.y,
-          target,
-          1 - Math.exp(-dt * 7),
-        );
+        if (door.pivot.rotation.y === target) continue;
+        changed = true;
+        door.pivot.rotation.y =
+          Math.abs(door.pivot.rotation.y - target) < 0.001
+            ? target
+            : T.MathUtils.lerp(
+                door.pivot.rotation.y,
+                target,
+                1 - Math.exp(-dt * 7),
+              );
       }
+      return changed;
     },
     dispose() {
       root.traverse((o) => {

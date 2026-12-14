@@ -1,4 +1,5 @@
 import {assertFixedRooms,roomLocked,wallFixed,setWallLocks} from "./room-locks.ts";
+import { decorShapes } from "./decor.ts";
 import { catalogue as defaults } from "./catalogue.ts";
 
 import {
@@ -386,7 +387,7 @@ export function startEditor(onUpdate: (state: EditorState) => void) {
     item.id = "placement-preview";
     try {
       resolveObjectPlacements({ ...plan, items: [...plan.items, item] }, plan);
-      return `<g data-placement-preview transform="translate(${item.x} ${item.y})" opacity=".65">${symbol(shape, v.width, v.depth, v.color, v.footprint, {}, "placement-ghost")}</g>`;
+      return `<g data-placement-preview transform="translate(${item.x} ${item.y}) rotate(${item.rotation})" opacity=".65">${symbol(shape, v.width, v.depth, v.color, v.footprint, {}, "placement-ghost")}</g>`;
     } catch {
       return `<g transform="translate(${at.x} ${at.y})" stroke="#9c392e" stroke-width="${pxSize() * 2}" fill="none"><circle r="${pxSize() * 12}"/><path d="M${-pxSize() * 5} ${-pxSize() * 5}l${pxSize() * 10} ${pxSize() * 10}m0 ${-pxSize() * 10}l${-pxSize() * 10} ${pxSize() * 10}"/></g>`;
     }
@@ -1241,7 +1242,7 @@ export function startEditor(onUpdate: (state: EditorState) => void) {
   function customForm(addVariant = false) {
     const type = catalog.find((t) => t.id === activeType);
     openDialog(
-      `<h2>${addVariant ? "Add product variant" : "Create an object type"}</h2><p class="muted">Add real dimensions. Leave price and SKU empty for generic planning objects.</p><form id="custom-form">${!addVariant ? `${field("Object name", "name", "", "text", 'required maxlength="100"')}<div class="field-grid"><label class="field">Collection<select name="collection"><option>Shop</option><option ${collection === "Home" ? "selected" : ""}>Home</option></select></label><label class="field">Top-view symbol<select name="shape">${["rect", "ellipse", "polygon", "shelf", "sofa", "bed", "table", "chair", "cabinet", "rack", "counter", "fridge", "bin", "bath"].map((s) => `<option>${s}</option>`).join("")}</select></label></div>` : `<p>For ${esc(type?.name)}</p>`}${field("Variant name", "variantName", "", "text", 'required maxlength="100"')}${field("Polygon points · optional x,y pairs from 0 to 1", "footprint", "", "text", 'placeholder="0,0 1,0 1,0.5 0.5,1 0,1"')}<div class="field-grid">${field("Width · mm", "width", 1000, "number", 'min="10" max="100000" required')}${field("Depth · mm", "depth", 600, "number", 'min="10" max="100000" required')}${field("Finish", "color", "#b8c8b5", "color")}${field("SKU · optional", "sku", "", "text", 'maxlength="100"')}${field("Price · optional", "price", "", "number", 'min="0"')}${field("Currency", "currency", "EUR", "text", 'pattern="[A-Z]{3}" maxlength="3"')}</div><label class="check"><input type="checkbox" name="fixed" checked> Fixed product dimensions</label><button class="primary wide">${addVariant ? "Save variant" : "Create object"}</button></form>`,
+      `<h2>${addVariant ? "Add product variant" : "Create an object type"}</h2><p class="muted">Add real dimensions. Leave price and SKU empty for generic planning objects.</p><form id="custom-form">${!addVariant ? `${field("Object name", "name", "", "text", 'required maxlength="100"')}<div class="field-grid"><label class="field">Collection<select name="collection"><option>Shop</option><option ${collection === "Home" ? "selected" : ""}>Home</option></select></label><label class="field">Top-view symbol<select name="shape">${["rect", "ellipse", "polygon", "shelf", "sofa", "bed", "table", "chair", "cabinet", "rack", "counter", "fridge", "bin", "bath", ...decorShapes].map((s) => `<option>${s}</option>`).join("")}</select></label></div>` : `<p>For ${esc(type?.name)}</p>`}${field("Variant name", "variantName", "", "text", 'required maxlength="100"')}${field("Polygon points · optional x,y pairs from 0 to 1", "footprint", "", "text", 'placeholder="0,0 1,0 1,0.5 0.5,1 0,1"')}<div class="field-grid">${field("Width · mm", "width", 1000, "number", 'min="10" max="100000" required')}${field("Depth · mm", "depth", 600, "number", 'min="10" max="100000" required')}${field("Finish", "color", "#b8c8b5", "color")}${field("SKU · optional", "sku", "", "text", 'maxlength="100"')}${field("Price · optional", "price", "", "number", 'min="0"')}${field("Currency", "currency", "EUR", "text", 'pattern="[A-Z]{3}" maxlength="3"')}</div><label class="check"><input type="checkbox" name="fixed" checked> Fixed product dimensions</label><button class="primary wide">${addVariant ? "Save variant" : "Create object"}</button></form>`,
       () => {
         $("#custom-form").onsubmit = async (e) => {
           e.preventDefault();

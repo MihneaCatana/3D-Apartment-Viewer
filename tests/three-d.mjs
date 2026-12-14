@@ -15,11 +15,13 @@ const browser = await chromium.launch({
   headless: true,
   executablePath:
     "C:/Users/mihne/.agent-browser/browsers/chrome-157.0.8103.78/chrome.exe",
-  args: [
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-unsafe-swiftshader",
-  ],
+  args: process.env.MEASURE_WALK
+    ? []
+    : [
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+      ],
 });
 try {
   const page = await browser.newPage({
@@ -29,6 +31,10 @@ try {
   page.on("pageerror", (e) => {
     errors.push(e.message);
     console.log("PAGE ERROR", e.message);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Shader Error"))
+      errors.push(message.text());
   });
   await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
   await page.getByRole("button", { name: "New plan", exact: true }).click();
@@ -70,7 +76,10 @@ try {
   await expect(page.locator(".viewer3d canvas")).toBeVisible({
     timeout: 30000,
   });
-  await expect(page.locator(".viewer3d-bar")).not.toContainText("Loading detailed",{timeout:60000});
+  await expect(page.locator(".viewer3d-bar")).not.toContainText(
+    "Loading detailed",
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(1800);
   await page.getByRole("button", { name: "Lower walls", exact: true }).click();
   await fs.mkdir(".factory/evidence/3d", { recursive: true });
@@ -80,6 +89,38 @@ try {
     .click();
   await page.waitForTimeout(900);
   await page.screenshot({ path: ".factory/evidence/3d/furniture-living.png" });
+  if (process.env.MEASURE_WALK) {
+    // Measure frame cadence during the same pan without imposing a hardware-specific threshold.
+    await page.mouse.move(640, 350);
+    await page.mouse.down();
+    const timing = await page
+      .locator(".viewer3d canvas")
+      .evaluate(async (canvas) => {
+        const frames = [];
+        let last = performance.now();
+        for (let i = 0; i < 80; i++) {
+          const now = await new Promise(requestAnimationFrame);
+          if (i >= 6) frames.push(now - last);
+          last = now;
+          canvas.dispatchEvent(
+            new PointerEvent("pointermove", {
+              clientX: 640 + Math.sin(i * 0.12) * 100,
+              clientY: 350,
+              buttons: 1,
+              bubbles: true,
+            }),
+          );
+        }
+        frames.sort((a, b) => a - b);
+        return {
+          meanMs: frames.reduce((a, b) => a + b) / frames.length,
+          p95Ms: frames[Math.floor(frames.length * 0.95)],
+          movingWidth: canvas.width,
+        };
+      });
+    await page.mouse.up();
+    console.log("Walkthrough pan", timing);
+  }
   await page.getByRole("button", { name: "Bedroom 1", exact: true }).click();
   await page.waitForTimeout(500);
   await page.screenshot({ path: ".factory/evidence/3d/furniture-bedroom.png" });

@@ -48,6 +48,12 @@ export const catalogue: ItemType[] = specs.map(
 
 // Generic planning fixtures have editable sizes and no invented product association.
 const fixtures: [string,string,string,string,number,number,string][] = [
+  ['woven-rug','Woven area rug','Decor','rug',2200,1500,'#a7563d'],
+  ['round-rug','Round braided rug','Decor','round-rug',1500,1500,'#b4956e'],
+  ['landscape','Framed landscape','Decor','print',1250,55,'#496761'],
+  ['wall-clock','Wall clock','Decor','clock',420,65,'#384947'],
+  ['plant','Potted bird of paradise','Decor','plant',680,680,'#456444'],
+  ['floor-lamp','Linen floor lamp','Decor','floor-lamp',440,440,'#eedab1'],
   ['toilet','Toilet','Bathroom','toilet',380,680,'#e8e9e4'],
   ['vanity','Vanity cabinet','Bathroom','cabinet',800,500,'#cbb99e'],
   ['bathroom-basin','Basin','Bathroom','basin',600,450,'#e8e9e4'],

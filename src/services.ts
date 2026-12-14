@@ -1,3 +1,4 @@
+import {layer} from "./decor.ts";
 import {corners,distance} from './model.ts';
 import type {Item,Plan,Point,Wall} from './model.ts';
 
@@ -48,7 +49,7 @@ export function doorSweep(p:Plan,o:Plan['openings'][number]):Point[]{
 export function clearanceConflicts(p:Plan,i:ClearanceItem){
  if(!i.clearance?.enabled)return {items:[] as Item[],doors:[] as Plan['openings']};
  const zone=clearancePolygon(i);
- return {items:p.items.filter(o=>o.id!==i.id&&polygonsOverlap(zone,corners(o))),doors:p.openings.filter(o=>o.kind==='door'&&polygonsOverlap(zone,doorSweep(p,o)))};
+ return {items:p.items.filter(o=>o.id!==i.id&&layer(o)===0&&polygonsOverlap(zone,corners(o))),doors:p.openings.filter(o=>o.kind==='door'&&polygonsOverlap(zone,doorSweep(p,o)))};
 }
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function renderServicePoints(p:ServicePlan){

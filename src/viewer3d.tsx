@@ -1,14 +1,11 @@
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Plan } from "./model.ts";
 import { buildScene } from "./scene3d.ts";
-import { canWalk, walkStart } from "./walkthrough.ts";
+import { canWalk, roomView } from "./walkthrough.ts";
 export function Viewer3D({
   plan,
   onClose,
@@ -49,7 +46,7 @@ export function Viewer3D({
     try {
       renderer = new T.WebGLRenderer({
         antialias: true,
-        preserveDrawingBuffer: true,
+        powerPreference: "high-performance",
       });
     } catch {
       setError(
@@ -58,55 +55,63 @@ export function Viewer3D({
       return;
     }
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const varianceShadows = renderer.extensions.has("EXT_color_buffer_float");
+    renderer.shadowMap.type = varianceShadows ? T.VSMShadowMap : T.PCFShadowMap;
     renderer.setClearColor("#e8e8df");
     renderer.outputColorSpace = T.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(52, 1, 0.03, 500);
-    let model = buildScene(plan);
+    let dirty = true,
+      shadowsDirty = true;
+    const invalidate = () => {
+      dirty = true;
+    };
+    let model = buildScene(plan, invalidate);
     renderedPlan.current = plan;
     scene.add(model.root);
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const contactShadows = new SSAOPass(
-      scene,
-      camera,
-      container.clientWidth,
-      container.clientHeight,
-      12,
-    );
-    contactShadows.kernelRadius = 0.22;
-    contactShadows.minDistance = 0.0001;
-    contactShadows.maxDistance = 0.018;
-    composer.addPass(contactShadows);
-    composer.addPass(new OutputPass());
     const pmrem = new T.PMREMGenerator(renderer),
       studio = new RoomEnvironment();
     const environment = pmrem.fromScene(studio, 0.04);
     scene.environment = environment.texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.19;
+    let disposed = false;
+    const exterior = new HDRLoader().load(
+      "/materials/rooftop_day_1k.hdr",
+      (texture) => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+        texture.mapping = T.EquirectangularReflectionMapping;
+        invalidate();
+      },
+    );
+    function setInterior(enabled: boolean) {
+      const daylight =
+        enabled && exterior.mapping === T.EquirectangularReflectionMapping;
+      scene.background = daylight ? exterior : null;
+      scene.backgroundIntensity = 14;
+      scene.backgroundRotation.y = 1.35;
+      camera.fov = enabled ? 62 : 52;
+      camera.updateProjectionMatrix();
+    }
+
     studio.dispose();
     pmrem.dispose();
-    scene.add(new T.HemisphereLight("#fff7e6", "#84938a", 1.1));
-    const sun = new T.DirectionalLight("#fff4dc", 1.8);
-    sun.position.set(7, 18, 5);
+    scene.add(new T.HemisphereLight("#f0f5ff", "#cfb79a", 0.55));
+    const sun = new T.DirectionalLight("#fff1da", 2.1);
+
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, {
-      left: -25,
-      right: 25,
-      top: 25,
-      bottom: -25,
-      far: 80,
-    });
-    sun.shadow.bias = -0.001;
-    scene.add(sun);
-    const light = new T.PointLight("#ffffff", 0.6, 8);
-    camera.add(light);
+    sun.shadow.radius = varianceShadows ? 6 : 0.65;
+    sun.shadow.blurSamples = 12;
+    sun.shadow.bias = varianceShadows ? -0.00045 : -0.00015;
+    sun.shadow.normalBias = 0.004;
+    scene.add(sun, sun.target);
     scene.add(camera);
     const bounds = new T.Box3().setFromObject(model.root),
       center = bounds.isEmpty()
@@ -116,6 +121,26 @@ export function Viewer3D({
         ? new T.Vector3(10, 3, 10)
         : bounds.getSize(new T.Vector3()),
       span = Math.max(size.x, size.z, 5);
+    // Fit the shadow map to the actual plan, including off-origin rooms.
+    function fitSun() {
+      const box = new T.Box3().setFromObject(model.root);
+      const radius = Math.max(3, box.getSize(new T.Vector3()).length() * 0.53);
+      box.getCenter(sun.target.position);
+      sun.position
+        .set(0.37, 1, -0.13)
+        .setLength(radius * 2)
+        .add(sun.target.position);
+      shadowsDirty = dirty = true;
+      Object.assign(sun.shadow.camera, {
+        left: -radius,
+        right: radius,
+        top: radius,
+        bottom: -radius,
+        far: radius * 4,
+      });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    fitSun();
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbit.enableDamping = true;
     orbit.maxPolarAngle = Math.PI / 2 - 0.03;
@@ -156,19 +181,20 @@ export function Viewer3D({
         drag = false;
         const room = currentPlan.current.rooms.find((r) => r.id === roomId);
         if (enabled) {
-          const start = walkStart(currentPlan.current, room);
-          if (!start) {
+          const view = roomView(currentPlan.current, room);
+          if (!view) {
             setNotice(
               "No clear standing space in this room. Move furniture in the 2D plan first.",
             );
             return;
           }
-          camera.position.set(start.x / 1000, 1.65, start.y / 1000);
-          yaw = Math.PI / 4;
-          pitch = -0.2;
+          camera.position.set(view.start.x / 1000, 1.65, view.start.y / 1000);
+          yaw = view.yaw;
+          pitch = view.pitch;
           camera.rotation.set(pitch, yaw, 0, "YXZ");
           setNotice("");
         } else overview();
+        dirty = shadowsDirty = true;
         model.ceilings.visible = enabled;
         walk = enabled;
         orbit.enabled = !walk;
@@ -180,25 +206,39 @@ export function Viewer3D({
       },
       refresh: (next) => {
         const previous = model;
-        model = buildScene(next);
+        model = buildScene(next, invalidate);
         model.ceilings.visible = walk;
         model.walls.scale.y = previous.walls.scale.y;
         scene.remove(previous.root);
         scene.add(model.root);
+        fitSun();
         previous.dispose();
         renderedPlan.current = next;
       },
       walls: (short) => {
+        dirty = shadowsDirty = true;
         model.walls.scale.y = short ? 0.3 : 1;
       },
     };
+    const canvas = renderer.domElement;
+    canvas.style.width = canvas.style.height = "100%";
+    // Keep a fixed sampling grid throughout a drag, including brief pauses.
     const resize = new ResizeObserver(() => {
-      const w = container.clientWidth,
-        h = container.clientHeight;
-      renderer.setSize(w, h);
-      composer.setSize(w, h);
-      camera.aspect = w / h;
+      const width = Math.max(1, container.clientWidth),
+        height = Math.max(1, container.clientHeight);
+      const ratio = Math.min(
+        devicePixelRatio,
+        1.5,
+        Math.sqrt(1500000 / (width * height)),
+      );
+      renderer.setSize(
+        Math.round(width * ratio),
+        Math.round(height * ratio),
+        false,
+      );
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      dirty = true;
     });
     resize.observe(container);
     const down = (e: PointerEvent) => {
@@ -229,8 +269,7 @@ export function Viewer3D({
         onClose();
         return;
       }
-      if ((e.target as HTMLElement)?.closest("input,select,textarea,button"))
-        return;
+      if ((e.target as HTMLElement)?.closest("input,select,textarea")) return;
       e.stopImmediatePropagation();
       if (
         walk &&
@@ -261,11 +300,28 @@ export function Viewer3D({
     window.addEventListener("keydown", keydown, true);
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", blur);
-    const clock = new T.Clock();
+    const lastPosition = new T.Vector3(),
+      lastRotation = new T.Quaternion();
+    let previousTime = performance.now();
+    function draw(doors: boolean) {
+      const moved =
+        lastPosition.distanceToSquared(camera.position) > 1e-12 ||
+        lastRotation.angleTo(camera.quaternion) > 1e-6;
+      if (!dirty && !moved && !doors) return;
+      if (dirty) setInterior(walk);
+      lastPosition.copy(camera.position);
+      lastRotation.copy(camera.quaternion);
+      if (shadowsDirty || doors) renderer.shadowMap.needsUpdate = true;
+      dirty = shadowsDirty = false;
+      renderer.render(scene, camera);
+    }
+
     let frame = 0;
-    function animate() {
+    function animate(now: number) {
       frame = requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.04);
+      const ms = now - previousTime;
+      previousTime = now;
+      const dt = Math.min(0.05, Math.max(0, ms / 1000));
       if (walk) {
         let f =
             Number(keys.has("w") || keys.has("arrowup")) -
@@ -293,10 +349,9 @@ export function Viewer3D({
         )
           camera.position.z += dz;
       } else orbit.update();
-      model.updateDoors(camera.position, dt, walk);
-      composer.render();
+      draw(model.updateDoors(camera.position, dt, walk));
     }
-    animate();
+    frame = requestAnimationFrame(animate);
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -315,9 +370,10 @@ export function Viewer3D({
       resize.disconnect();
       orbit.dispose();
       model.dispose();
+      sun.shadow.dispose();
+      disposed = true;
+      exterior.dispose();
       environment.dispose();
-      composer.passes.forEach((pass) => pass.dispose());
-      composer.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       window.removeEventListener("keydown", keydown, true);

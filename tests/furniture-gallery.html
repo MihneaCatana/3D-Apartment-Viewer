@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/><title>Furniture gallery</title
+><style>
+  figure {
+    margin: 0;
+    background: white;
+  }
+  figcaption {
+    padding: 10px;
+    font: 16px system-ui;
+  }
+  body {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    background: #eeeae4;
+    gap: 2px;
+  }
+  img {
+    width: 100%;
+  }
+</style>
+<body>
+  <script type="module">
+    import * as T from "three";
+    import { studio } from "/src/furniture/studio.ts";
+    import { furnitureWorkshop } from "/src/furniture3d.ts";
+    import { catalogue } from "/src/catalogue.ts";
+    const r = new T.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+    r.setSize(640, 490);
+    const stage = studio(r),
+      s = stage.scene;
+    const kit = furnitureWorkshop();
+    const entries = catalogue.map((type) => ({ type, appearance: {} }));
+    for (const [id, appearance] of [
+      [
+        "sofa",
+        {
+          form: "chaise-left",
+          surfaceFinish: "leather",
+          accentColor: "#b97c51",
+        },
+      ],
+      ["table", { form: "ellipse" }],
+      ["bed", { headboard: "tufted", surfaceFinish: "velvet", detailCount: 3 }],
+    ]) {
+      entries.push({ type: catalogue.find((t) => t.id === id), appearance });
+    }
+    for (const { type, appearance } of entries) {
+      const id = type.id;
+      const variant = { ...type.variants[0] };
+      if (id === "sink-cabinet") appearance.fixture = "sink";
+      if (id === "vanity") appearance.fixture = "basin";
+      if (id === "sofa")
+        variant.color = appearance.form ? "#984d2e" : "#436058";
+      if (id === "bed") appearance.accentColor = "#93a297";
+      const obj = kit.make({
+        typeId: id,
+        shape: type.shape,
+        variant,
+        appearance,
+      });
+      s.add(obj);
+      const box = new T.Box3().setFromObject(obj, true);
+      const target = box.getCenter(new T.Vector3());
+      const cam = new T.PerspectiveCamera(29, 640 / 490, 0.01, 100);
+      cam.position
+        .copy(target)
+        .add(
+          new T.Vector3(0.56, id === "bed" ? 0.74 : 0.46, 1)
+            .normalize()
+            .multiplyScalar(box.getSize(new T.Vector3()).length() * 2),
+        );
+      cam.lookAt(target);
+      await kit.ready();
+      stage.fit(box);
+      for (let j = 0; j < Math.min(6, stage.samples); j++) stage.render(cam, j);
+      const figure = document.createElement("figure");
+      const img = new Image();
+      img.src = r.domElement.toDataURL();
+      img.alt = type.name;
+      const caption = document.createElement("figcaption");
+      caption.textContent = [type.name, appearance.form, appearance.headboard]
+        .filter(Boolean)
+        .join(" / ");
+      figure.append(img, caption);
+      document.body.appendChild(figure);
+      s.remove(obj);
+      obj.traverse((o) => o.geometry?.dispose());
+      await new Promise(requestAnimationFrame);
+    }
+    stage.dispose();
+    kit.dispose();
+    r.dispose();
+  </script>
+</body>

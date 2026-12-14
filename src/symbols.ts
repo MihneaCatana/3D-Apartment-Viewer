@@ -18,7 +18,11 @@ const tone = (hex: string, amount: number) =>
 
 export const defaultOutline = (color: string) => tone(color, -0.42);
 export const defaultAccent = (shape: string) =>
-  ["sofa", "chair", "bed"].includes(shape) ? "#eee6d8" : "#8b7760";
+  ["rug", "round-rug", "print", "clock", "plant", "floor-lamp"].includes(shape)
+    ? "#e8e1d4"
+    : ["sofa", "chair", "bed"].includes(shape)
+      ? "#eee6d8"
+      : "#8b7760";
 
 /** Normalized top-view furniture scales to its exact planning footprint. */
 export function renderSymbol(
@@ -108,7 +112,46 @@ export function renderSymbol(
       fill,
     );
   let s = "";
-  if (shape === "sofa") {
+  if (shape === "rug") {
+    const n = a.detailCount || 3;
+    s =
+      box(0, 0, 100, 100, 1) +
+      box(3, 4, 94, 92, 1, "accent") +
+      box(5, 6, 90, 88, 1);
+    for (let k = 0; k < n; k++) {
+      const x = 50 + 82 * ((k + 0.5) / n - 0.5),
+        r = 40 / n;
+      s +=
+        path(`M${x} 18 l${r} 32 -${r} 32 -${r} -32Z`, "accent") +
+        path(`M${x} 28 l${r * 0.7} 22 -${r * 0.7} 22 -${r * 0.7} -22Z`);
+    }
+  } else if (shape === "round-rug") {
+    s = ellipse(50, 50, 50, 50);
+    const n = a.detailCount || 3;
+    for (let k = 0; k < n; k++) {
+      const r = 46 - (16 * k) / n;
+      s +=
+        ellipse(50, 50, r, r, "accent") +
+        ellipse(50, 50, r - 4.5 / n, r - 4.5 / n);
+    }
+  } else if (shape === "plant") {
+    s = ellipse(50, 50, 24, 24, "accent");
+    for (let k = 0; k < (a.detailCount || 8); k++)
+      s +=
+        '<g transform="rotate(' +
+        k * 137 +
+        ' 50 50)">' +
+        path("M50 50Q28 27 50 1Q72 27 50 50Z") +
+        line("M50 50V7") +
+        "</g>";
+  } else if (shape === "floor-lamp") {
+    s =
+      ellipse(50, 50, 50, 50) +
+      ellipse(50, 50, 38, 38, "accent") +
+      ellipse(50, 50, 9, 9);
+  } else if (shape === "print" || shape === "clock") {
+    s = box(0, 0, 100, 100, 2) + box(4, 32, 92, 30, 1, "accent");
+  } else if (shape === "sofa") {
     const chaise = a.form === "chaise-left" || a.form === "chaise-right",
       front = chaise ? 65 : 97;
     const shell = chaise

@@ -1,4 +1,5 @@
-import { inside, project, corners } from "./model.ts";
+import { layer, wallMounted } from "./decor.ts";
+import { inside, project } from "./model.ts";
 import type { Plan, Point, Room } from "./model.ts";
 /** Eye-level movement uses a 180 mm body radius and permits passage through doors only. */
 export function canWalk(p: Plan, q: Point, radius = 180) {
@@ -19,6 +20,7 @@ export function canWalk(p: Plan, q: Point, radius = 180) {
       return false;
   }
   for (const i of p.items) {
+    if (layer(i) !== 0) continue;
     const a = (-i.rotation * Math.PI) / 180,
       dx = q.x - i.x,
       dy = q.y - i.y;
@@ -52,4 +54,62 @@ export function walkStart(p: Plan, r?: Room): Point | undefined {
     const q = { x: 0, y: 0 };
     if (canWalk(p, q)) return q;
   }
+}
+
+// Frame the main piece from a clear position on its front side. Keep the
+// normal room spawn as a fallback for tight layouts and unfurnished rooms.
+export function roomView(p: Plan, room?: Room) {
+  const fallback = walkStart(p, room);
+  if (!fallback) return;
+  const space = room ?? p.rooms.find((r) => inside(fallback, r.points));
+  const focus =
+    (space &&
+      p.items.find(
+        (i) => inside(i, space.points) && i.appearance?.fixture === "sink",
+      )) ||
+    (space &&
+      p.items
+        .filter((i) => layer(i) === 0 && inside(i, space.points))
+        .sort(
+          (a, b) =>
+            b.variant.width * b.variant.depth -
+            a.variant.width * a.variant.depth,
+        )[0]);
+  if (!focus || !space)
+    return { start: fallback, yaw: Math.PI / 4, pitch: -0.2 };
+  const distance = Math.max(
+    2100,
+    focus.variant.depth * 0.55 + focus.variant.width * 1.12,
+  );
+  let start = fallback;
+  search: for (const scale of [1, 0.85, 1.15, 0.7]) {
+    for (const angle of [26, -26, 0, 45, -45, 65, -65]) {
+      const direction = ((angle - focus.rotation) * Math.PI) / 180;
+      const candidate = {
+        x: focus.x + Math.sin(direction) * distance * scale,
+        y: focus.y + Math.cos(direction) * distance * scale,
+      };
+      if (!inside(candidate, space.points) || !canWalk(p, candidate, 260))
+        continue;
+      start = candidate;
+      break search;
+    }
+  }
+  const dx = start.x - focus.x,
+    dy = start.y - focus.y;
+  const hasArt = p.items.some((i) => wallMounted(i) && inside(i, space.points));
+  const height =
+    focus.typeId === "wardrobe" ||
+    ["fridge", "shelf", "rack"].includes(focus.shape)
+      ? 1000
+      : hasArt
+        ? focus.appearance?.fixture === "sink"
+          ? 1020
+          : 780
+        : 590;
+  return {
+    start,
+    yaw: Math.atan2(dx, dy),
+    pitch: -Math.atan2(1650 - height, Math.hypot(dx, dy)),
+  };
 }

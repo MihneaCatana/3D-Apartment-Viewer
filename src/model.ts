@@ -1,3 +1,4 @@
+import {decorShapes} from "./decor.ts";
 import { validServicePoint, validClearance } from "./services.ts";
 import type { ServicePoint, Clearance } from "./services.ts";
 export class PlannerError extends Error {
@@ -711,6 +712,7 @@ export function validateCatalogue(raw: any): ItemType[] {
         "bathtub",
         "hob",
         "oven",
+        ...decorShapes,
         "dishwasher",
         "corner",
       ].includes(t.shape) ||
@@ -841,6 +843,7 @@ export function validatePlan(raw: any): Plan {
           "bathtub",
           "hob",
           "oven",
+          ...decorShapes,
           "dishwasher",
           "corner",
         ].includes(i.shape) ||

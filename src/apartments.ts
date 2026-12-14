@@ -10,6 +10,8 @@ import {
   netArea,
 } from "./model.ts";
 import type { Plan, Room, Point } from "./model.ts";
+import { mountDecor } from "./placement.ts";
+import { wallMounted, isRug } from "./decor.ts";
 import { catalogue } from "./catalogue.ts";
 import { floorPresets } from "./flooring.ts";
 
@@ -104,16 +106,21 @@ export function apartment(count: ApartmentSize): Plan {
       i.appearance.material = "metal";
       i.appearance.accentColor = "#d4dcd5";
     }
+    if(isRug(i)||i.shape==="floor-lamp") i.appearance.material="fabric";
+    if(i.shape==="plant") i.appearance.accentColor="#d0a589";
     p.items.push(i);
   };
   const bedroom = (name: string, x: number, y: number, w: number) => {
     addRoom(name, x, y, w, 4400, "oak");
+    object("round-rug", x+1850, y+2380);
+    object("floor-lamp", x+650, y+850);
     object("bed", x + 1800, y + 1500);
     object("wardrobe", x + 2200, y + 3900);
     object("desk", x + 700, y + 3200);
   };
   const kitchen = (x: number, y: number, w: number) => {
     addRoom("Kitchen", x, y, w, 2400, "tile");
+    object("wall-clock",x+1450,y+100);
     object('kitchen-base',x+600,y+500);
     object('sink-cabinet',x+1200,y+500,600,600);
     object('kitchen-base',x+1800,y+500);
@@ -138,6 +145,10 @@ export function apartment(count: ApartmentSize): Plan {
     windows: { point: Point; width: number }[] = [];
   if (count === 1) {
     addRoom("Living & sleeping", 0, 0, 6000, 4100, "oak");
+    object("woven-rug",1450,1560,1950,1300);
+    object("landscape",1040,130);
+    object("plant",2820,690);
+    object("floor-lamp",360,540);
     object("sofa", 1400, 850);
     object("bed", 4500, 1500);
     object("table", 1900, 2700);
@@ -160,6 +171,10 @@ export function apartment(count: ApartmentSize): Plan {
   } else {
     const width = count === 4 ? 12000 : count === 3 ? 9600 : 8400;
     addRoom("Living & dining", 0, 0, 4800, 4400, "herringbone");
+    object("woven-rug",1600,1720);
+    object("landscape",1370,130);
+    object("plant",2890,680);
+    object("floor-lamp",470,640);
     object("sofa", 1600, 900);
     object("table", 3300, 3000);
     object("chair", 3300, 2200);
@@ -229,6 +244,7 @@ export function apartment(count: ApartmentSize): Plan {
       count === 1 && q.y === 6500 ? 900 : q.x === 0 ? 900 : 800,
     );
   for (const q of windows) opening(q.point, "window", q.width);
+  for(const i of p.items) if(wallMounted(i)) mountDecor(p,i);
   return validatePlan(p);
 }
 export function apartmentArea(p: Plan) {

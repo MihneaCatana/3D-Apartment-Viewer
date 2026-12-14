@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-const BedPreview = lazy(() => import("./bed-preview.tsx"));
+const FurniturePreview = lazy(() => import("./bed-preview.tsx"));
 import type { Item } from "./model.ts";
 import { renderSymbol, defaultOutline, defaultAccent } from "./symbols.ts";
 import { materialPresets } from "./appearance.ts";
@@ -15,6 +15,9 @@ const palette = [
   "#f3eee3",
 ];
 const detailLabels: Record<string, string> = {
+  rug: "Diamond motifs",
+  "round-rug": "Woven rings",
+  plant: "Leaves",
   sofa: "Seat cushions",
   bed: "Pillows",
   shelf: "Shelf sections",
@@ -101,19 +104,17 @@ export function AppearancePanel({
           2D top view · {item.variant.width} × {item.variant.depth} mm
         </span>
       </div>
-      {item.shape === "bed" && (
-        <section className="bed-preview-section">
-          <h3>3D object preview</h3>
-          <Suspense
-            fallback={<div className="bed-preview3d">Loading preview...</div>}
-          >
-            <BedPreview item={item} />
-          </Suspense>
-          <p className="muted">
-            Drag to rotate the preview. Changes are saved in the plan.
-          </p>
-        </section>
-      )}
+      <section className="bed-preview-section">
+        <h3>3D object preview</h3>
+        <Suspense
+          fallback={<div className="bed-preview3d">Loading preview...</div>}
+        >
+          <FurniturePreview item={item} />
+        </Suspense>
+        <p className="muted">
+          Drag to rotate the preview. Changes are saved in the plan.
+        </p>
+      </section>
       {fixed ? (
         <div className="customize-entry">
           <h3>Make it your own</h3>
@@ -325,7 +326,13 @@ export function AppearancePanel({
                 key={a.detailCount}
                 defaultValue={
                   a.detailCount ||
-                  (item.shape === "sofa" ? 3 : item.shape === "shelf" ? 4 : 2)
+                  (["sofa", "rug", "round-rug"].includes(item.shape)
+                    ? 3
+                    : item.shape === "plant"
+                      ? 8
+                      : item.shape === "shelf"
+                        ? 4
+                        : 2)
                 }
                 disabled={disabled}
               />

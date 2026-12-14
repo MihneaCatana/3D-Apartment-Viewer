@@ -1,114 +1,137 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { furnitureWorkshop } from "./furniture3d.ts";
+import { isRug, wallMounted } from "./decor.ts";
+import { studio } from "./furniture/studio.ts";
 import type { Item } from "./model.ts";
-/** An isolated object preview; its camera never changes the apartment view. */
-export default function BedPreview({ item }: { item: Item }) {
-  const host = useRef<HTMLDivElement>(null);
+
+export default function FurniturePreview({ item }: { item: Item }) {
+  const host = useRef<HTMLDivElement>(null),
+    enlarged = useRef<HTMLDivElement>(null),
+    dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState(false);
-  const api = useRef<{ update: (i: Item) => void } | null>(null);
+  const api = useRef<{
+    update: (i: Item) => void;
+    mount: (el: HTMLDivElement) => void;
+    reset: () => void;
+  } | null>(null);
   const rendered = useRef(item);
   useEffect(() => {
-    const container = host.current!;
     let renderer: T.WebGLRenderer;
     try {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new T.WebGLRenderer({ antialias: true });
     } catch {
       setError(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    renderer.outputColorSpace = T.SRGBColorSpace;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1;
-    container.appendChild(renderer.domElement);
-    const scene = new T.Scene(),
-      camera = new T.PerspectiveCamera(36, 1, 0.01, 100),
-      workshop = furnitureWorkshop();
-    let product = workshop.make(item);
-    const ownedMaterials = new Set<T.Material>();
-    const recordMaterials = (object: T.Object3D) =>
-      object.traverse((o) => {
-        if (o instanceof T.Mesh)
-          for (const m of Array.isArray(o.material) ? o.material : [o.material])
-            ownedMaterials.add(m);
-      });
-    const disposeGeometry = (object: T.Object3D) =>
+    const stage = studio(renderer);
+    const camera = new T.PerspectiveCamera(31, 1, 0.005, 150);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    let frame = 0,
+      step = 0,
+      disposed = false;
+    function draw() {
+      frame = 0;
+      stage.render(camera, step++);
+      if (step < stage.samples) frame = requestAnimationFrame(draw);
+    }
+    function invalidate() {
+      step = 0;
+      if (!disposed && !frame) frame = requestAnimationFrame(draw);
+    }
+    const shop = furnitureWorkshop(invalidate);
+    let object = shop.make(item);
+    rendered.current = item;
+    stage.scene.add(object);
+    const bounds = new T.Box3();
+    function measure() {
+      bounds.setFromObject(object, true);
+      stage.fit(bounds);
+    }
+    measure();
+    function reset() {
+      const size = bounds.getSize(new T.Vector3());
+      bounds.getCenter(controls.target);
+      const length = Math.max(size.y, Math.hypot(size.x, size.z));
+      const distance =
+        Math.max(
+          size.y + 0.42 * size.z,
+          (size.x + 0.46 * size.z) / camera.aspect,
+        ) *
+          2.12 +
+        length * 0.32;
+      camera.position
+        .set(
+          wallMounted(rendered.current) ? 0.12 : 0.56,
+          isRug(rendered.current)
+            ? 1.65
+            : rendered.current.shape === "bed"
+              ? 0.72
+              : 0.39,
+          1,
+        )
+        .setLength(distance)
+        .add(controls.target);
+      controls.minDistance = length * 0.32;
+      controls.maxDistance = distance * 3;
+      controls.update();
+      invalidate();
+    }
+    controls.addEventListener("change", invalidate);
+    const resize = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2, 1600 / width),
+      );
+      renderer.setSize(width, height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      reset();
+    });
+    function mount(el: HTMLDivElement) {
+      resize.disconnect();
+      el.appendChild(renderer.domElement);
+      resize.observe(el);
+    }
+    mount(host.current!);
+    function release() {
+      stage.scene.remove(object);
       object.traverse((o) => {
         if (o instanceof T.Mesh) o.geometry.dispose();
       });
-    if (!product) {
-      renderer.dispose();
-      renderer.domElement.remove();
-      workshop.dispose();
-      setError(true);
-      return;
     }
-    scene.add(product);
-    recordMaterials(product);
-    rendered.current = item;
     api.current = {
-      update: (next) => {
-        const replacement = workshop.make(next);
-        if (!replacement) return;
-        scene.remove(product!);
-        disposeGeometry(product!);
-        product = replacement;
-        recordMaterials(product);
-        scene.add(product);
+      mount,
+      reset,
+      update(next) {
+        const old = rendered.current;
+        release();
+        object = shop.make(next);
+        stage.scene.add(object);
         rendered.current = next;
+        measure();
+        if (
+          next.id !== old.id ||
+          old.variant.width !== next.variant.width ||
+          old.variant.depth !== next.variant.depth
+        )
+          reset();
+        else invalidate();
       },
     };
-    const envGenerator = new T.PMREMGenerator(renderer),
-      studio = new RoomEnvironment(),
-      environment = envGenerator.fromScene(studio, 0.04);
-    scene.environment = environment.texture;
-    scene.environmentIntensity = 0.45;
-    studio.dispose();
-    envGenerator.dispose();
-    scene.add(new T.HemisphereLight("#fff7e8", "#8d9991", 1.5));
-    const light = new T.DirectionalLight("#fff7e8", 2);
-    light.position.set(3, 6, 4);
-    scene.add(light);
-    const size = Math.max(item.variant.width, item.variant.depth) / 1000;
-    const target = new T.Vector3(0, 0.42, 0);
-    camera.position.set(size * 1.05, size * 0.9, size * 1.2);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(target);
-    controls.enableDamping = true;
-    controls.enablePan = false;
-    controls.minDistance = size * 0.9;
-    controls.maxDistance = size * 4;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.update();
-    const resize = new ResizeObserver(() => {
-      const w = container.clientWidth,
-        h = container.clientHeight;
-      if (w && h) {
-        renderer.setSize(w, h);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-      }
-    });
-    resize.observe(container);
-    let frame = 0;
-    const animate = () => {
-      frame = requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    animate();
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       resize.disconnect();
       controls.dispose();
       api.current = null;
-      disposeGeometry(product!);
-      ownedMaterials.forEach((m) => m.dispose());
-      workshop.dispose();
-      environment.dispose();
+      release();
+      shop.dispose();
+      stage.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
@@ -117,12 +140,48 @@ export default function BedPreview({ item }: { item: Item }) {
     if (rendered.current !== item) api.current?.update(item);
   }, [item]);
   return (
-    <div className="bed-preview3d" ref={host} aria-label="3D bed preview">
-      {error && (
-        <span>
-          3D preview is unavailable. Check browser hardware acceleration.
-        </span>
+    <>
+      <div
+        className="bed-preview3d"
+        ref={host}
+        aria-label={"3D " + item.typeName + " preview"}
+      >
+        {error && <span>3D preview needs browser hardware acceleration.</span>}
+      </div>
+      {!error && (
+        <button
+          type="button"
+          className="expand-product"
+          onClick={() => {
+            dialog.current!.showModal();
+            api.current?.mount(enlarged.current!);
+          }}
+        >
+          Expand 3D preview
+        </button>
       )}
-    </div>
+      <dialog
+        className="product-studio"
+        ref={dialog}
+        aria-label="Furniture studio"
+        onKeyDown={(e) => e.stopPropagation()}
+        onClose={() => api.current?.mount(host.current!)}
+      >
+        <header>
+          <strong>{item.label || item.typeName}</strong>
+          <span>
+            {item.variant.width} &times; {item.variant.depth} mm
+          </span>
+          <button type="button" onClick={() => api.current?.reset()}>
+            Reset view
+          </button>
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+        </header>
+        <div ref={enlarged} className="studio-view" />
+        <footer>Drag to rotate &middot; Scroll or pinch to zoom</footer>
+      </dialog>
+    </>
   );
 }

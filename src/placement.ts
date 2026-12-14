@@ -1,3 +1,4 @@
+import { shareSpace, wallMounted } from "./decor.ts";
 import { corners, inside, project, distance, PlannerError } from "./model.ts";
 import type { Item, Plan, Point, Room, Wall } from "./model.ts";
 
@@ -39,7 +40,7 @@ export function objectTouchesWall(item: Item, wall: Wall) {
   return overlaps(corners(item), wallFootprint(wall));
 }
 export function objectsOverlap(a: Item, b: Item) {
-  return a.id !== b.id && overlaps(corners(a), corners(b));
+  return a.id !== b.id && !shareSpace(a, b) && overlaps(corners(a), corners(b));
 }
 /** Snap planning fixtures to a nearby parallel wall face or compatible cabinet edge. */
 export function snapFixture(p: Plan, id: string, threshold = 90) {
@@ -247,7 +248,11 @@ function fit(p: Plan, contexts: Context[], solids: Solid[]): Point | undefined {
     let collision: { item: Item; solid: Solid } | undefined;
     for (const c of moved) {
       const points = corners(c.item),
-        solid = solids.find((s) => overlaps(points, s.points));
+        solid = solids.find(
+          (s) =>
+            (!s.item || !shareSpace(c.item, s.item)) &&
+            overlaps(points, s.points),
+        );
       if (solid) {
         collision = { item: c.item, solid };
         break;
@@ -290,6 +295,62 @@ function fit(p: Plan, contexts: Context[], solids: Solid[]): Point | undefined {
       queue.push({ offset: plus(offset, correction), depth: depth + 1 });
   }
 }
+// Project onto the closest clear wall interval, with the front facing the room.
+export function mountDecor(p: Plan, item: Item, room = roomFor(p, item)) {
+  let best = Infinity,
+    pose: (Point & { rotation: number }) | undefined;
+  const half = item.variant.width / 2 + gap;
+  for (const wall of p.walls) {
+    const len = distance(wall.a, wall.b);
+    if (len < 2 * half) continue;
+    const t = {
+      x: (wall.b.x - wall.a.x) / len,
+      y: (wall.b.y - wall.a.y) / len,
+    };
+    const normal = { x: -t.y, y: t.x };
+    const openings = p.openings
+      .filter((o) => o.wallId === wall.id)
+      .sort((a, b) => a.t - b.t);
+    let start = 0;
+    for (const opening of [...openings, undefined]) {
+      const end = opening ? opening.t * len - opening.width / 2 : len;
+      const lo = start + half,
+        hi = end - half;
+      if (opening) start = opening.t * len + opening.width / 2;
+      if (lo > hi) continue;
+      const along = Math.max(lo, Math.min(hi, project(item, wall).t * len));
+      for (const sign of [1, -1]) {
+        const center = plus(
+          plus(wall.a, times(t, along)),
+          times(
+            normal,
+            sign * ((wall.thickness + item.variant.depth) / 2 + gap),
+          ),
+        );
+        const score = distance(item, center);
+        if (score >= best) continue;
+        const rotation =
+          ((Math.atan2(t.y, t.x) * 180) / Math.PI + (sign === 1 ? 360 : 540)) %
+          360;
+        const candidate = { ...item, ...center, rotation };
+        if (
+          (room && !inRoom(room, candidate)) ||
+          p.walls.some((w) => objectTouchesWall(candidate, w)) ||
+          p.items.some((o) => objectsOverlap(candidate, o))
+        )
+          continue;
+        best = score;
+        pose = { ...center, rotation };
+      }
+    }
+  }
+  if (!pose)
+    throw new PlannerError(
+      "Choose a clear section of wall for this decoration.",
+    );
+  Object.assign(item, pose);
+}
+
 /** Resolve changed/new object geometry before displaying or committing it. Mutates only the proposed plan. */
 export function resolveObjectPlacements(next: Plan, before: Plan): Plan {
   const oldById = new Map(before.items.map((i) => [i.id, i])),
@@ -307,6 +368,8 @@ export function resolveObjectPlacements(next: Plan, before: Plan): Plan {
     old: oldById.get(item.id),
     room: targetRoom(next, item, oldById.get(item.id)),
   }));
+  for (const c of contexts)
+    if (wallMounted(c.item)) mountDecor(next, c.item, c.room);
   // Translate groups as one rigid set. Resizes, rotations and alignments resolve per object.
   const first = contexts[0],
     dx = first.old ? first.item.x - first.old.x : NaN,

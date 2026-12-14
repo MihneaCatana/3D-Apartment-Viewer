@@ -1,3 +1,4 @@
+import {layer, wallMounted} from "./decor.ts";
 import {
   distance,
   area,
@@ -32,7 +33,7 @@ import {
 
 export function itemSvg(i: Item, selected = false) {
   const v = i.variant;
-  return `<g data-kind="item" data-id="${esc(i.id)}" transform="translate(${i.x} ${i.y}) rotate(${i.rotation})" stroke="${selected ? "#b85e3c" : i.appearance?.outlineColor || "#52675b"}" stroke-width="${selected ? 22 : 12}">${symbol(i.shape, v.width, v.depth, v.color, v.footprint, i.appearance, i.id)}${selected ? `<rect x="${-v.width / 2 - 45}" y="${-v.depth / 2 - 45}" width="${v.width + 90}" height="${v.depth + 90}" fill="none" stroke-dasharray="45 30"/>` : ""}${i.locked ? '<circle r="45" fill="#254f46"/>' : ""}${i.appearance?.showLabel ? `<text x="0" y="${v.depth / 2 + 200}" text-anchor="middle" font-family="Arial,sans-serif" font-size="150" fill="#233b35" stroke="#f4f2ed" stroke-width="40" paint-order="stroke" pointer-events="none">${esc(i.label || i.typeName)}</text>` : ""}</g>`;
+  return `<g data-kind="item" data-id="${esc(i.id)}" transform="translate(${i.x} ${i.y}) rotate(${i.rotation})" stroke="${selected ? "#b85e3c" : i.appearance?.outlineColor || "#52675b"}" stroke-width="${selected ? 22 : 12}">${wallMounted(i) ? `<rect x="${-v.width/2}" y="${-v.depth/2}" width="${v.width}" height="${v.depth+80}" stroke="none" fill="transparent"/>` : ""}${symbol(i.shape, v.width, v.depth, v.color, v.footprint, i.appearance, i.id)}${selected ? `<rect x="${-v.width / 2 - 45}" y="${-v.depth / 2 - 45}" width="${v.width + 90}" height="${v.depth + 90}" fill="none" stroke-dasharray="45 30"/>` : ""}${i.locked ? '<circle r="45" fill="#254f46"/>' : ""}${i.appearance?.showLabel ? `<text x="0" y="${v.depth / 2 + 200}" text-anchor="middle" font-family="Arial,sans-serif" font-size="150" fill="#233b35" stroke="#f4f2ed" stroke-width="40" paint-order="stroke" pointer-events="none">${esc(i.label || i.typeName)}</text>` : ""}</g>`;
 }
 
 export function bounds(p: Plan) {
@@ -109,7 +110,7 @@ export function scene(
     s += `<g data-kind="opening" data-id="${esc(o.id)}" transform="translate(${x} ${y}) rotate(${angle})" stroke="${selected.includes(o.id) ? "#b85e3c" : "#52675b"}" stroke-width="14"><rect x="${-half}" y="${-w.thickness / 2 - 8}" width="${o.width}" height="${w.thickness + 16}" fill="#f4f2ed" stroke="none"/><g transform="scale(${o.hinge === "right" ? -1 : 1} 1)">${o.kind === "window" ? `<path d="M${-half} -25H${half}M${-half} 25H${half}"/>` : `<path d="M${-half} 0v${o.flip ? -o.width : o.width}"/><path d="M${half} 0A${o.width} ${o.width} 0 0 ${o.flip ? 0 : 1} ${-half} ${o.flip ? -o.width : o.width}" fill="none" stroke-dasharray="30 20"/>`}<rect x="${-half}" y="-80" width="${o.width}" height="160" fill="transparent" stroke="none"/></g></g>`;
   }
   s += renderClearances(p);
-  s += p.items.map((i) => itemSvg(i, selected.includes(i.id))).join("");
+  s += [...p.items].sort((a,b)=>layer(a)-layer(b)).map((i) => itemSvg(i, selected.includes(i.id))).join("");
   s += renderServicePoints(p);
   if (labels) {
     s += p.rooms

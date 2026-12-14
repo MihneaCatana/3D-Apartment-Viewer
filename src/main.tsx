@@ -147,6 +147,21 @@ function SymbolView({
   large?: boolean;
 }) {
   const instanceId = useId();
+  // Show the front on catalogue cards. The plan keeps the exact wall projection.
+  if (!large && type.shape === "print")
+    return <svg viewBox="0 0 120 90" aria-hidden="true">
+      <rect x="7" y="9" width="106" height="72" fill="#eee5d7" stroke="#946f50" strokeWidth="4"/>
+      <path d="M15 17H105V73H15Z" fill="#e4c5a4"/>
+      <circle cx="77" cy="33" r="9" fill="#c56038"/>
+      <path d="M15 31Q39 29 105 65V73H15" fill="#b98562"/>
+      <path d="M15 62Q85 38 105 34V73H15" fill="#919477"/>
+      <path d="M15 48Q76 70 105 58V73H15" fill={variant.color}/>
+    </svg>;
+  if (!large && type.shape === "clock")
+    return <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="40" fill="#eee5d7" stroke={variant.color} strokeWidth="7"/>
+      <path d="M33 40L50 50L74 35" fill="none" stroke={variant.color} strokeWidth="4" />
+    </svg>;
   const v = variant,
     pad = large ? 150 : 140;
   return (
@@ -232,7 +247,7 @@ function Catalogue({ s }: { s: EditorState }) {
               <SymbolView type={t} variant={v} />
               <span className="object-name">{t.name}</span>
               <span className="object-detail">
-                {t.variants.length} variants · {v.width} × {v.depth}
+                {t.variants.length} {t.variants.length===1?"variant":"variants"} · {v.width} × {v.depth}
               </span>
             </button>
           );
