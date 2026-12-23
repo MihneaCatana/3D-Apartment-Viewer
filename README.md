@@ -14,11 +14,23 @@ npm run dev
 
 Open http://127.0.0.1:5175. For a production build, run `npm run build`, then `npm run preview`. `dist/` is a static website; serve it over HTTP rather than opening the HTML as a file. Fonts are bundled locally with their license in `FONT-LICENSE.txt`.
 
+## Choose a viewer
+
+Open **Apartment viewer** to edit your most recent project or start with a furnished two-room apartment. **Furniture viewer** opens the catalogue. Select a product, rotate its preview and choose **Place in apartment** to position it in the current plan. Select the **forma** logo in either viewer to return to the start screen.
+
+Bookmark `/#apartment` or `/#furniture` to open a viewer directly. The `/#shop` link opens the planner with a sample shop in a fresh browser. Existing projects take precedence over either sample.
+
 ## Plan a shop or room
 
 The workspace uses a compact tool rail and one details panel. **Catalogue** (or C) opens the shop/home object library. **Properties** edits the selection; **Plan** lists rooms and focuses one when clicked. Use the top-right Details button to expand the canvas. This layout draws on the [Floorstride reference study](REFERENCE-NOTES.md).
 
-**New plan → Apartments** offers editable 1-, 2-, 3- and 4-room apartments (approximately 35, 61, 77 and 94 m² net). Room count means living rooms plus bedrooms: the 1-room layout is a studio, and larger layouts have one living room plus one, two or three bedrooms. Kitchens, bathrooms and entry/hall spaces are additional. Each template includes connected doors, windows, floors and non-overlapping planning furniture. Creating a template keeps your previous plan in Projects. These are illustrative starting layouts with unpriced furniture, not construction drawings.
+**Create apartment** or **New plan** opens seven editable layouts. Filter by bedrooms and compare the net areas in the previews. The four separate-kitchen plans range from a studio to three bedrooms. Open studio (36 m²), City one-bedroom (53 m²) and Family two-bedroom (73 m²) have open kitchens. Turn off **Include furniture & fixtures** for just the rooms, floors and openings, or choose **Blank apartment** to draw your own. The previous plan stays in Projects. These illustrative layouts use approximate dimensions and unpriced furniture.
+
+**Edit rooms** opens the room list. Choose a room to focus it, change its name or update its floor. Use **Unlock to resize** to edit dimensions in millimetres. Unlock adjacent rooms before moving a shared wall. Select **Lock dimensions** when finished.
+
+**Add furniture** opens the home catalogue. Search by name or choose a category. Select a piece and click the desired position on the plan, or drag it directly from the catalogue. Press Escape to cancel. From room settings, **Furnish room** keeps the current zoom while opening the catalogue.
+
+The starter Home catalogue includes an **Entryway** category with a slim shoe cabinet, upholstered bench and hall console. Look under Living for lounge seating, occasional tables and a TV stand, Bedroom for bedside storage and drawers, Office for a bookcase and swivel chair, Dining for a round table and sideboard, and Kitchen for an island and counter stool. Each of these pieces has three unpriced size and finish combinations. Use **Size & position** to enter your own measurements.
 
 Select a room → **Properties → Flooring** to choose natural oak, herringbone, porcelain tile, light stone, carpet or concrete. Change the floor colour, grain/grout colour, direction (0–360°) and pattern size (25–400%). Flooring is visible directly in the plan and retained in autosave, JSON, PNG and print/PDF. **Remove flooring** restores the room's plain colour. Edits support Undo/Redo.
 
@@ -58,20 +70,20 @@ Choose **Expand 3D preview** in Appearance to inspect any item. Drag to orbit, s
 
 ## Adding 3D furniture
 
-1. Add the product and its dimensions in millimetres to `src/catalogue.ts`. Reuse an existing shape for a new size or finish. For example, another dining table can use `table` without any rendering changes.
-2. For a distinct design, export a `Builder` from the relevant module in `src/furniture/`. Register it by product ID in `models` in `src/furniture3d.ts` to keep the current 2D symbol. Register a new shared shape in `shapes` and update `src/symbols.ts` when the plan view also changes. Unknown imported shapes fall back to a cabinet.
+1. Add the product and its dimensions in millimetres to `src/plan/items/catalogue.ts`. Reuse an existing shape for a new size or finish. For example, another dining table can use `table` without any rendering changes.
+2. For a distinct design, export a `Builder` from the relevant module in `src/furniture/`. Register it by product ID in `models` in `src/rendering/three/furniture/workshop.ts` to keep the current 2D symbol. Register a new shared shape in `shapes` and update `src/rendering/svg/symbols.ts` when the plan view also changes. Unknown imported shapes fall back to a cabinet.
 3. Build around the floor centre with +Y up and +Z facing forward. The workshop supplies width `w`, depth `d` and placement helpers in metres. For example, `rb(w, 0.04, d, 0, 0.74, 0, body, 0.008)` makes a 40 mm thick top with an 8 mm edge radius. Use shared finishes and leave mirroring, footprint limits, plan rotation and translation to the workshop and scene.
 4. Run `npm test` for catalogue coverage and geometry checks. Run `npm run dev` and open [the development gallery](http://127.0.0.1:5175/tests/furniture-gallery.html) to inspect the first variant of each product and selected appearance options. Check custom sizes and interaction in the planner too.
 
 ### Finish maps
 
-The [Poly Haven CC0 assets](https://polyhaven.com/license) in `public/materials` are local 1K JPEG sets. Each uses diffuse colour, OpenGL normal and roughness maps. The shader uses relative luminance to retain user colours. The brown leather diffuse file is named albedo upstream. [Oak veneer](https://polyhaven.com/a/oak_veneer_01) also supplies the walnut grain, [linen](https://polyhaven.com/a/rough_linen) supplies velvet with reduced relief and higher sheen, and the other sets are [boucle](https://polyhaven.com/a/wool_boucle), [herringbone wool](https://polyhaven.com/a/poly_wool_herringbone), [leather](https://polyhaven.com/a/brown_leather) and [marble](https://polyhaven.com/a/marble_01). Register new sets in `src/furniture/materials.ts` with a tile size in metres and the measured colour balance.
+The [Poly Haven CC0 assets](https://polyhaven.com/license) in `public/materials` are local 1K JPEG sets. Each uses diffuse colour, OpenGL normal and roughness maps. The shader uses relative luminance to retain user colours. The brown leather diffuse file is named albedo upstream. [Oak veneer](https://polyhaven.com/a/oak_veneer_01) also supplies the walnut grain, [linen](https://polyhaven.com/a/rough_linen) supplies velvet with reduced relief and higher sheen, and the other sets are [boucle](https://polyhaven.com/a/wool_boucle), [herringbone wool](https://polyhaven.com/a/poly_wool_herringbone), [leather](https://polyhaven.com/a/brown_leather) and [marble](https://polyhaven.com/a/marble_01). Register new sets in `src/rendering/three/furniture/materials.ts` with a tile size in metres and the measured colour balance.
 
 ## Explore in 3D
 
 Choose **View in 3D** to build a model from the current plan. **Overview** lets you drag to orbit, scroll to zoom and right-drag to pan; **Lower walls** opens the view into rooms. **Walk through** starts at eye level. Drag to look and use WASD, arrow keys or the on-screen walking controls to move. Room buttons jump to clear standing space in that room. Walls, furniture and windows block walking; door openings permit passage. **Back to 2D** returns to editing. Reopening 3D rebuilds from your latest edits.
 
-Overview and Walk through use fixed lighting, hardware edge smoothing and a consistent pixel grid for each viewport (up to 1.5 megapixels). They reuse the shadow map while the camera moves, and stop drawing when the scene is still. The separate furniture studio retains progressive sampling. The apartment uses a local copy of [Poly Haven's Rooftop Day](https://polyhaven.com/a/rooftop_day) under [CC0](https://polyhaven.com/license) as an illustrative outdoor panorama. Its view and the simulated light are independent of the site's actual surroundings.
+Overview and Walk through use fixed lighting, hardware edge smoothing and a consistent pixel grid for each viewport (up to 1.5 megapixels). They reuse the shadow map while the camera moves, and stop drawing when the scene is still. Choose **Furniture viewer** in the top bar to browse Home and Shop products by category, name, finish or SKU. Open a card to select a variant, drag to rotate, and scroll or pinch to zoom. Standard products can each have one local reference photo (JPEG, PNG or WebP up to 10 MB). Photos are stored separately in IndexedDB, excluded from exports and retained when a catalogue is replaced. Reusing an ID also reuses its photo. These reference photos do not change existing models. Return with **Apartment viewer** or Escape. Interactive furniture previews use fixed lighting and hardware edge smoothing. Only the test gallery retains progressive sampling. The apartment uses a local copy of [Poly Haven's Rooftop Day](https://polyhaven.com/a/rooftop_day) under [CC0](https://polyhaven.com/license) as an illustrative outdoor panorama. Its view and the simulated light are independent of the site's actual surroundings.
 
 The viewer runs locally with WebGL and requires browser hardware acceleration. Furniture uses locally generated rounded models: upholstered sofas and beds, curved dining chairs, wood tables, framed cabinet fronts, appliance hardware and ceramic bathroom fixtures. Fabric weave, wood grain and surface reflections follow each piece's colours and finishes; objects currently have inferred heights, while walls use their stored height (2.7 m for older walls). Doors have frames, panels and handles, and automatically swing open as you approach in walk-through mode. Their hinge and swing follow the 2D opening settings. Walk-through mode includes room ceilings, ceiling lights and skirting; the overview hides ceilings to keep rooms readable. Window sill/head heights are inferred. Custom polygon furniture currently uses its enclosing footprint in 3D; sofa chaise options add an extended seat. Dimensions, service markers and underlay images remain in the 2D editor. This is an interactive planning view, not a photorealistic model or a 3D export.
 
@@ -89,12 +101,23 @@ To customize a bed, select it in the 2D plan and choose **Properties → Appeara
 
 IndexedDB stores projects and the custom catalogue in this browser profile and origin. Data does not transfer automatically to another port, browser, or device. Export JSON backups; browser storage can be cleared or evicted. Storage failures retain the in-memory plan and its exports.
 
+## Create a product from photos
+
+In Furniture viewer choose **Add product**, enter the measured width, depth and height in millimetres, and add two to four JPG, PNG or WebP images (up to 10 MB each). Use front and right-side views in that order. Optional back and top views add textures. In the right view the front edge should be on the left. In the top view the front should be at the bottom.
+
+Use straight-on shots with the whole piece visible, a contrasting plain background and little shadow. Choose **Generate 3D preview** and rotate to inspect. Lower background removal if parts disappear, or raise it if background remains. Zero treats tightly cropped photos as the faces of a solid box. The model intersects two 64 × 64 silhouettes, retaining up to three spans per row per view. Rounded edges, recesses, glass, thin details and perspective shots may be inaccurate. The floor plan uses the full rectangular footprint.
+
+Choose **Save product** to add it to Home, then **Place in apartment** and click on the current plan. Processing stays in the browser. The fixed-size model includes cropped, compressed photos in both catalogue and placed-item JSON. Original files stay separate. Keep the 16 MB JSON import limit in mind when sharing photo-heavy projects.
+
 ## Verify
 
 ```powershell
 npm test
 npm run build
 # Keep npm run dev running, then:
+npm run test:start
+npm run test:furniture-viewer
+npm run test:photo-product
 npm run test:browser
 npm run test:gates
 npm run test:editing

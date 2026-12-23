@@ -1,7 +1,10 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { validatePlan } from "../src/model.ts";
-import { objectTouchesWall, objectsOverlap } from "../src/placement.ts";
+import { validatePlan } from "../src/plan/model.ts";
+import {
+  objectTouchesWall,
+  objectsOverlap,
+} from "../src/plan/geometry/placement.ts";
 const out = ".impeccable/review/apartments";
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -52,14 +55,21 @@ const field = async (key, value) => {
 };
 let current, roomId, original;
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(
+    new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href,
+  );
   await settle();
   original = await snapshot();
   await check(
-    "new-plan chooser shows four apartment previews and explains the room count",
+    "new-plan chooser shows seven layouts and filters by bedroom count",
     async () => {
       await page.getByRole("button", { name: "New plan", exact: true }).click();
-      await expect(page.locator("[data-apartment]")).toHaveCount(4);
+      await expect(page.locator("[data-apartment]")).toHaveCount(7);
+      await page
+        .getByRole("button", { name: "1 bedroom", exact: true })
+        .click();
+      await expect(page.locator("[data-apartment]")).toHaveCount(2);
+      await page.getByRole("button", { name: "All", exact: true }).click();
       await expect(page.locator(".template-explainer")).toContainText(
         "furnished kitchen and bathroom",
       );
@@ -317,6 +327,71 @@ try {
       ).toHaveLength(4);
     },
   );
+  await check(
+    "create an empty home, edit a bedroom and place furniture",
+    async () => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const task = (name) =>
+        page.getByRole("button", { name, exact: true }).click();
+      await task("Create apartment");
+      await page.getByLabel("Include furniture & fixtures").uncheck();
+      await page.locator('[data-apartment="city"]').click();
+      await expect(page.locator("#drawing [data-kind=item]")).toHaveCount(0);
+      await task("Edit rooms");
+      await page
+        .locator(".room-navigator button")
+        .filter({ hasText: "Bedroom 1" })
+        .click();
+      await field("roomName", "Guest room");
+      await task("Unlock to resize");
+      await expect(page.locator("[data-field=roomWidth]")).toBeEnabled();
+      await task("Lock dimensions");
+      await page.screenshot({ path: out + "/edit-room.png" });
+      await task("Furnish room");
+      await page.locator("#search").fill("bed");
+      await expect(page.locator("#library-entry-title")).toHaveText("Bed");
+      await page.screenshot({ path: out + "/furnish.png" });
+      await page.locator('[data-type="bed"]').click();
+      const pos = await page.locator("#canvas").evaluate((el) => {
+        const { x, y } = new DOMPoint(7200, 1800).matrixTransform(
+          el.getScreenCTM(),
+        );
+        return { x, y };
+      });
+      await page.mouse.click(pos.x, pos.y);
+      await expect(page.locator("#drawing [data-kind=item]")).toHaveCount(1);
+      await task("Add furniture");
+      await expect(page.locator("#search")).toHaveValue("");
+      await task("Edit rooms");
+      await expect(page.locator(".room-navigator")).toContainText("Guest room");
+      await task("Create apartment");
+      await page.locator('[data-apartment="family"]').click();
+      await expect(page.locator("#canvas-title")).toHaveText(
+        "Family two-bedroom",
+      );
+      await settle();
+      await page.screenshot({ path: out + "/family.png" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await task("Edit rooms");
+      await page
+        .locator(".room-navigator button")
+        .filter({ hasText: "Bedroom 2" })
+        .click();
+      await expect(page.locator("[data-field=roomName]")).toBeInViewport();
+      await task("Furnish room");
+      await page.locator('[data-type="sofa"]').click();
+      await expect(page.locator("#canvas")).toBeInViewport({ ratio: 0.8 });
+      await task("Create apartment");
+      await page.locator('[data-new="Home-blank"]').click();
+      await task("Edit rooms");
+      await page.locator(".plan-overview [data-action=draw-room]").click();
+      await expect(page.locator("#canvas")).toBeInViewport({ ratio: 0.8 });
+      await expect(page.locator('[data-tool="room"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    },
+  );
   expect(errors).toEqual([]);
 } catch (e) {
   console.error(e);
@@ -331,4 +406,3 @@ try {
   console.log(JSON.stringify(results, null, 2));
   await browser.close();
 }
-

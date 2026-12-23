@@ -1,0 +1,190 @@
+import type { ItemType } from "../model.ts";
+
+const finishes = {
+  timber: [
+    ["Natural oak", "#c59c6e"],
+    ["Walnut", "#79533d"],
+    ["White oak", "#dfcdb0"],
+  ],
+  textile: [
+    ["Terracotta", "#bd704e"],
+    ["Sage", "#8caa97"],
+    ["Oatmeal", "#d4c6ad"],
+  ],
+  office: [
+    ["Graphite", "#465052"],
+    ["Forest", "#3c6559"],
+    ["Sand", "#c6b59d"],
+  ],
+} as const;
+
+// Width × depth in millimetres. Each row has an independent planning model.
+const pieces = [
+  [
+    "armchair",
+    "Lounge armchair",
+    "Living",
+    "textile",
+    [820, 840],
+    [930, 910],
+    [1020, 970],
+  ],
+  [
+    "ottoman",
+    "Upholstered ottoman",
+    "Living",
+    "textile",
+    [550, 500],
+    [800, 600],
+    [1100, 700],
+  ],
+  [
+    "coffee-table",
+    "Coffee table",
+    "Living",
+    "timber",
+    [900, 500],
+    [1100, 600],
+    [1300, 700],
+  ],
+  [
+    "side-table",
+    "Round side table",
+    "Living",
+    "timber",
+    [400, 400],
+    [480, 480],
+    [550, 550],
+  ],
+  [
+    "tv-unit",
+    "TV stand with screen",
+    "Living",
+    "timber",
+    [1400, 400],
+    [1800, 430],
+    [2200, 460],
+  ],
+  [
+    "bookcase",
+    "Open bookcase",
+    "Office",
+    "timber",
+    [700, 300],
+    [900, 320],
+    [1200, 350],
+  ],
+  [
+    "swivel-chair",
+    "Swivel office chair",
+    "Office",
+    "office",
+    [600, 610],
+    [660, 670],
+    [720, 720],
+  ],
+  [
+    "nightstand",
+    "Bedside table",
+    "Bedroom",
+    "timber",
+    [400, 360],
+    [480, 410],
+    [600, 450],
+  ],
+  [
+    "dresser",
+    "Chest of drawers",
+    "Bedroom",
+    "timber",
+    [800, 450],
+    [1100, 480],
+    [1500, 500],
+  ],
+  [
+    "round-dining",
+    "Round dining table",
+    "Dining",
+    "timber",
+    [900, 900],
+    [1100, 1100],
+    [1350, 1350],
+  ],
+  [
+    "sideboard",
+    "Dining sideboard",
+    "Dining",
+    "timber",
+    [1200, 400],
+    [1600, 450],
+    [2000, 480],
+  ],
+  [
+    "bar-stool",
+    "Counter stool",
+    "Kitchen",
+    "textile",
+    [390, 390],
+    [430, 430],
+    [470, 470],
+  ],
+  [
+    "island",
+    "Kitchen island",
+    "Kitchen",
+    "timber",
+    [1200, 800],
+    [1600, 900],
+    [2100, 1000],
+  ],
+  [
+    "console",
+    "Hall console table",
+    "Entryway",
+    "timber",
+    [800, 300],
+    [1050, 350],
+    [1300, 400],
+  ],
+  [
+    "bench",
+    "Upholstered bench",
+    "Entryway",
+    "textile",
+    [850, 360],
+    [1100, 400],
+    [1450, 450],
+  ],
+  [
+    "shoe-cabinet",
+    "Slim shoe cabinet",
+    "Entryway",
+    "timber",
+    [650, 220],
+    [850, 260],
+    [1100, 300],
+  ],
+] as const;
+
+export const apartmentShapes = pieces.map(([id]) => id);
+export type ApartmentShape = (typeof apartmentShapes)[number];
+export const apartmentFurniture: ItemType[] = pieces.map(
+  ([id, name, category, finish, ...sizes]) => ({
+    id,
+    name,
+    category,
+    collection: "Home",
+    shape: id,
+    variants: sizes.map(([width, depth], index) => {
+      const [label, color] = finishes[finish][index];
+      return {
+        id: id + "-" + index,
+        name: label + " · " + width + " × " + depth + " mm",
+        width,
+        depth,
+        color,
+        fixed: false,
+      };
+    }),
+  }),
+);

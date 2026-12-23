@@ -1,5 +1,5 @@
 import { chromium, expect } from "@playwright/test";
-import { blank, rectangle, uid } from "../src/model.ts";
+import { blank, rectangle, uid } from "../src/plan/model.ts";
 const p = blank("Home");
 p.name = "Fixed wall regression";
 rectangle(p, { x: 0, y: 0 }, { x: 4000, y: 4000 }, "A");
@@ -27,7 +27,7 @@ try {
     }),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", "http://127.0.0.1:5175").href);
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page
     .locator("#file-input")

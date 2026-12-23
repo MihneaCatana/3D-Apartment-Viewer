@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apartment, apartmentArea } from "../src/apartments.ts";
-import type { ApartmentSize } from "../src/apartments.ts";
+import {
+  apartment,
+  apartmentArea,
+  apartmentTemplates,
+} from "../src/plan/templates/apartments.ts";
 import {
   validatePlan,
   clone,
@@ -10,25 +13,33 @@ import {
   distance,
   corners,
   inside,
-} from "../src/model.ts";
-import { objectTouchesWall, objectsOverlap } from "../src/placement.ts";
-import { floorPresets, floorPattern } from "../src/flooring.ts";
-import { vector } from "../src/render.ts";
-import { duplicateSelection } from "../src/editing.ts";
-import { catalogue } from "../src/catalogue.ts";
-import { doorSweep } from "../src/services.ts";
+} from "../src/plan/model.ts";
+import {
+  objectTouchesWall,
+  objectsOverlap,
+} from "../src/plan/geometry/placement.ts";
+import { floorPresets } from "../src/plan/floor-presets.ts";
+import { floorPattern } from "../src/rendering/svg/flooring.ts";
+import { vector } from "../src/rendering/svg/render.ts";
+import { duplicateSelection } from "../src/plan/geometry/editing.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
+import { doorSweep } from "../src/plan/services.ts";
 
-for (const count of [1, 2, 3, 4] as ApartmentSize[])
-  test(`${count}-room apartment has clear furniture, connected rooms and valid openings`, () => {
-    const p = apartment(count);
+for (const { id, count, name } of apartmentTemplates)
+  test(`${name} has clear furniture, connected rooms and valid openings`, () => {
+    const p = apartment(id);
     validatePlan(p);
     assert.equal(
       p.rooms.filter((r) => /Bedroom|Living/.test(r.name)).length,
       count,
     );
-    assert(p.rooms.some((r) => r.name === "Kitchen"));
+
     assert(p.rooms.some((r) => r.name === "Bathroom"));
-    const kitchen = p.rooms.find((r) => r.name === "Kitchen")!;
+    const kitchen = p.rooms.find((r) =>
+      typeof id === "number"
+        ? r.name === "Kitchen"
+        : r.name.startsWith("Living"),
+    )!;
     const bathroom = p.rooms.find((r) => r.name === "Bathroom")!;
     const contents = (room: typeof kitchen) =>
       p.items.filter((i) => inside(i, room.points));
@@ -73,7 +84,7 @@ for (const count of [1, 2, 3, 4] as ApartmentSize[])
       for (const item of p.items)
         assert(
           !overlaps(doorSweep(p, door), corners(item)),
-          `${item.typeName} blocks a door swing`,
+          `${item.typeName} blocks a door swing at ${item.x}, ${item.y}`,
         );
 
     assert(p.rooms.some((r) => /Hall|Entry/.test(r.name)));
@@ -124,6 +135,22 @@ for (const count of [1, 2, 3, 4] as ApartmentSize[])
     );
     assert(p.openings.filter((o) => o.kind === "window").length >= count);
   });
+test("empty templates keep the rooms, floors and openings without furniture or fixtures", () => {
+  for (const { id } of apartmentTemplates) {
+    const empty = apartment(id, false),
+      full = apartment(id);
+    assert.equal(empty.items.length, 0);
+    assert.equal(apartmentArea(empty), apartmentArea(full));
+    assert.deepEqual(
+      empty.rooms.map((r) => [r.name, r.points, r.floor]),
+      full.rooms.map((r) => [r.name, r.points, r.floor]),
+    );
+    assert.deepEqual(
+      empty.openings.map((o) => [o.kind, o.t, o.width]),
+      full.openings.map((o) => [o.kind, o.t, o.width]),
+    );
+  }
+});
 test("templates are independent editable copies and never alter the catalogue", () => {
   const before = JSON.stringify(catalogue),
     a = apartment(3),

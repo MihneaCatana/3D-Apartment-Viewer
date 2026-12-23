@@ -40,7 +40,7 @@ async function clickAt(x, y) {
   await page.mouse.click(pt.x, pt.y);
 }
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175/");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175/").href);
   await expect(page.locator("#save-status")).toHaveText("Saved on this device");
   await check("shop template and catalogue", async () => {
     await expect(page.locator("#catalogue-list button")).toHaveCount(8);
@@ -119,7 +119,7 @@ try {
     await expect(page.locator("#canvas-title")).toHaveText(
       "Customer living space",
     );
-    await expect(page.locator("#catalogue-list button")).toHaveCount(21);
+    await expect(page.locator("#catalogue-list button")).toHaveCount(43);
     await expect(page.locator("[data-kind=item]")).toHaveCount(6);
   });
   await check("custom object and variants", async () => {

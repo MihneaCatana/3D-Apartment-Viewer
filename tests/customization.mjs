@@ -1,7 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { starter, validatePlan } from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+import { starter, validatePlan } from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 const out = ".impeccable/review/customization";
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -61,7 +61,7 @@ const field = async (key, value) => {
 };
 let original, sofa, customized;
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await settle();
   original = starter("Home", catalogue);
   sofa = original.items.find((i) => i.shape === "sofa");

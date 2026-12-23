@@ -6,8 +6,8 @@ import {
   starter,
   clone,
   validatePlan,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 
 const browser = await chromium.launch({
   headless: true,
@@ -56,7 +56,7 @@ const snapshot = async () => {
   return p;
 };
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await expect(page.locator("#save-status")).toHaveText("Saved on this device");
   await check(
     "shared wall and junction drag preserve two rooms; undo and redo restore geometry",

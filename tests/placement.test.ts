@@ -7,13 +7,13 @@ import {
   clone,
   inside,
   corners,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   resolveObjectPlacements,
   objectTouchesWall,
   objectsOverlap,
-} from "../src/placement.ts";
+} from "../src/plan/geometry/placement.ts";
 
 const fixture = (right = 8000) => {
   const p = blank();

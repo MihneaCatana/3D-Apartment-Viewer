@@ -7,8 +7,8 @@ import {
   uid,
   validatePlan,
   rectangle,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 const dir = ".factory/evidence";
 await fs.mkdir(dir, { recursive: true });
 const browser = await chromium.launch({
@@ -51,7 +51,7 @@ try {
       );
     }
     validatePlan(p);
-    await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+    await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
     await expect(page.locator("#save-status")).toHaveText(
       "Saved on this device",
     );
@@ -126,11 +126,12 @@ try {
     acceptDownloads: true,
   });
   const page = await context.newPage();
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await expect(page.locator("#save-status")).toHaveText("Saved on this device");
   await page.getByRole("button", { name: "New plan", exact: true }).click();
   await page.locator("[data-new=Home-template]").click();
-  await page.getByRole("button", { name: "Project name", exact: true }).count();
+  await expect(page.locator("#dialog")).not.toBeVisible();
+  await expect(page.locator("#canvas-title")).toHaveText("Customer living space");
   await page
     .getByRole("textbox", { name: "Project name" })
     .fill("Immediate save regression");
@@ -236,7 +237,7 @@ try {
     hasTouch: true,
   });
   const touch = await touchContext.newPage();
-  await touch.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await touch.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await expect(touch.locator("#save-status")).toHaveText(
     "Saved on this device",
   );

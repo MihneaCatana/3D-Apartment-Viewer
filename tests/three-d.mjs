@@ -1,7 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { apartment } from "../src/apartments.ts";
-import { canWalk, walkStart } from "../src/walkthrough.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
+import { canWalk, walkStart } from "../src/rendering/three/walkthrough.ts";
 for (const n of [1, 2, 3, 4]) {
   const p = apartment(n);
   for (const r of p.rooms) {
@@ -36,7 +36,7 @@ try {
     if (message.type() === "error" && message.text().includes("Shader Error"))
       errors.push(message.text());
   });
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await page.getByRole("button", { name: "New plan", exact: true }).click();
   await page.locator('[data-apartment="3"]').click();
   await page

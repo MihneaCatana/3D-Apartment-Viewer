@@ -6,21 +6,21 @@ import {
   clone,
   makeItem,
   validatePlan,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   translateSelection,
   resizeRoom,
   deleteSelection,
   splitWall,
-} from "../src/editing.ts";
+} from "../src/plan/geometry/editing.ts";
 import {
   assertFixedRooms,
   roomLocked,
   wallFixed,
   setWallLocks,
-} from "../src/room-locks.ts";
-import { apartment } from "../src/apartments.ts";
+} from "../src/plan/geometry/room-locks.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
 const fixture = () => {
   const p = blank("Home");
   rectangle(p, { x: 0, y: 0 }, { x: 4000, y: 4000 }, "Room");

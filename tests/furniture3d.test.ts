@@ -1,13 +1,13 @@
-import { wallMounted, isRug } from "../src/decor.ts";
-import { apartment } from "../src/apartments.ts";
-import { inside } from "../src/model.ts";
-import { canWalk, roomView } from "../src/walkthrough.ts";
+import { wallMounted, isRug } from "../src/plan/items/decor.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
+import { inside } from "../src/plan/model.ts";
+import { canWalk, roomView } from "../src/rendering/three/walkthrough.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { catalogue } from "../src/catalogue.ts";
-import { makeItem } from "../src/model.ts";
-import { builderFor, furnitureWorkshop } from "../src/furniture3d.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
+import { makeItem } from "../src/plan/model.ts";
+import { builderFor, furnitureWorkshop } from "../src/rendering/three/furniture/workshop.ts";
 
 test("each catalogue variant has a builder and fits its plan footprint", () => {
   const workshop = furnitureWorkshop();

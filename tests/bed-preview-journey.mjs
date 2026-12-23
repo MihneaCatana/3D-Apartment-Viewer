@@ -1,6 +1,6 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { apartment } from "../src/apartments.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
 const p = apartment(2);
 p.name = "Bed preview check";
 const bed = p.items.find((i) => i.shape === "bed");
@@ -20,7 +20,7 @@ try {
     }),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5177");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page
     .locator("#file-input")

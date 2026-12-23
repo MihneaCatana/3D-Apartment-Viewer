@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogue } from "../src/catalogue.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   blank,
   starter,
@@ -15,11 +15,11 @@ import {
   validOpening,
   netArea,
   uid,
-} from "../src/model.ts";
+} from "../src/plan/model.ts";
 
-test("starter collections contain the legacy variants and bathroom, kitchen and decor pieces", () => {
-  assert.equal(validateCatalogue(catalogue).length, 35);
-  assert.equal(catalogue.flatMap((t) => t.variants).length, 67);
+test("starter collections contain the legacy variants and bathroom, kitchen decor and apartment pieces", () => {
+  assert.equal(validateCatalogue(catalogue).length, 51);
+  assert.equal(catalogue.flatMap((t) => t.variants).length, 115);
   validatePlan(starter("Shop", catalogue));
   validatePlan(starter("Home", catalogue));
 });

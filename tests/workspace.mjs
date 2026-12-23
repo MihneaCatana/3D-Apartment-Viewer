@@ -1,7 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { starter, blank, validatePlan } from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+import { starter, blank, validatePlan } from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 const browser = await chromium.launch({
     headless: true,
     executablePath:
@@ -60,7 +60,7 @@ const settle = async () => {
   await page.waitForTimeout(250);
 };
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await settle();
   await check(
     "canvas-first rail and collapsible details give the plan more width",
@@ -141,6 +141,7 @@ try {
     async () => {
       const p = starter("Shop", catalogue),
         wall = p.walls[0];
+      p.rooms.forEach((room) => { room.locked = false; });
       await load(p);
       await page.locator("#element-picker").selectOption(wall.id);
       await page.getByRole("button", { name: "Add door", exact: true }).click();
@@ -167,6 +168,7 @@ try {
     "wall movement and new-wall thickness presets preserve canonical dimensions",
     async () => {
       const p = starter("Shop", catalogue);
+      p.rooms.forEach((room) => { room.locked = false; });
       await load(p);
       await page.locator("#element-picker").selectOption(p.walls[0].id);
       await page.locator("[data-field=wallOffset]").fill("200");
@@ -212,7 +214,7 @@ try {
     async () => {
       await page.locator("[data-collection=Home]").click();
       await page.locator("[data-category=All]").click();
-      await expect(page.locator("#catalogue-list button")).toHaveCount(21);
+      await expect(page.locator("#catalogue-list button")).toHaveCount(catalogue.filter((type) => type.collection === "Home").length);
       await expect(
         page.getByRole("button", { name: "+ Custom", exact: true }),
       ).toBeVisible();

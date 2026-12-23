@@ -1,9 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blank,rectangle,makeItem,clone} from '../src/model.ts';
-import {catalogue} from '../src/catalogue.ts';
-import {validServicePoint,validClearance,servicePosition,serviceOffset,renderServicePoints,clearancePolygon,clearanceConflicts,renderClearances} from '../src/services.ts';
-import type {ServicePoint,ClearanceItem} from '../src/services.ts';
+import {blank,rectangle,makeItem,clone} from '../src/plan/model.ts';
+import {catalogue} from '../src/plan/items/catalogue.ts';
+import { validServicePoint, validClearance } from "../src/plan/service-schema.ts";
+import { servicePosition, serviceOffset, clearancePolygon, clearanceConflicts } from "../src/plan/services.ts";
+import { renderServicePoints, renderClearances } from "../src/rendering/svg/service-overlays.ts";
+import type { ServicePoint } from "../src/plan/service-schema.ts";
+import type { ClearanceItem } from "../src/plan/services.ts";
 
 const fixture=()=>{const p=blank();rectangle(p,{x:0,y:0},{x:4000,y:4000},'Kitchen');return p;};
 test('wall-attached utility positions follow wall edits and retain a measured offset',()=>{

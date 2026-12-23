@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apartment } from "../src/apartments.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
 import {
   applyMaterial,
   materialPresets,
   copyLook,
   pasteLook,
   appearanceSummary,
-} from "../src/appearance.ts";
-import { validatePlan, clone } from "../src/model.ts";
+} from "../src/plan/items/appearance.ts";
+import { validatePlan, clone } from "../src/plan/model.ts";
 test("retailer finish samples and component choices survive project exchange and copying", () => {
   const p = apartment(2),
     sofa = p.items.find((i) => i.typeId === "sofa")!;

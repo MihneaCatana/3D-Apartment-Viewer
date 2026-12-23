@@ -6,9 +6,9 @@ import {
   makeItem,
   clone,
   validatePlan,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
-import { objectTouchesWall, objectsOverlap } from "../src/placement.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
+import { objectTouchesWall, objectsOverlap } from "../src/plan/geometry/placement.ts";
 const out = ".impeccable/review/placement";
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -118,7 +118,7 @@ const drag = async (p, to, { steps = 12, live = true } = {}) => {
   await page.mouse.up();
 };
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await check(
     "click placement and its preview settle fully clear of shared walls",
     async () => {
@@ -137,7 +137,7 @@ try {
       const n = await snapshot();
       clear(n);
       expect(n.items).toHaveLength(1);
-      expect(transform).toBe(`translate(${n.items[0].x} ${n.items[0].y})`);
+      expect(transform).toBe(`translate(${n.items[0].x} ${n.items[0].y}) rotate(${n.items[0].rotation})`);
     },
   );
   await check(
@@ -303,7 +303,7 @@ try {
           isMobile: false,
         }),
         tp = await tc.newPage();
-      await tp.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+      await tp.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
       const p = fixture();
       await load(p, tp);
       await tp.locator("#element-picker").selectOption(p.items[0].id);

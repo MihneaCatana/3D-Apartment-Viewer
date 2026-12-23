@@ -6,8 +6,8 @@ import {
   clone,
   validatePlan,
   validOpening,
-} from "../src/model.ts";
-import { insertOpening } from "../src/editing.ts";
+} from "../src/plan/model.ts";
+import { insertOpening } from "../src/plan/geometry/editing.ts";
 test("contextual opening insertion finds another gap when midpoint is occupied", () => {
   const p = blank();
   rectangle(p, { x: 0, y: 0 }, { x: 6000, y: 4000 }, "Room");

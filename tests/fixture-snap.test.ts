@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blank, rectangle, makeItem } from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+import { blank, rectangle, makeItem } from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   snapFixture,
   objectTouchesWall,
   objectsOverlap,
-} from "../src/placement.ts";
-import { bounds } from "../src/render.ts";
+} from "../src/plan/geometry/placement.ts";
+import { bounds } from "../src/rendering/svg/render.ts";
 
 test("fixtures snap to wall faces and neighboring cabinets without intersecting", () => {
   const p = blank();

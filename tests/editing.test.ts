@@ -7,8 +7,8 @@ import {
   makeItem,
   clone,
   validatePlan,
-} from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+} from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   translateSelection,
   resizeRoom,
@@ -20,7 +20,7 @@ import {
   moveConnectedPoint,
   alignItems,
   resizeOpening,
-} from "../src/editing.ts";
+} from "../src/plan/geometry/editing.ts";
 
 const adjacent = () => {
   const p = blank();

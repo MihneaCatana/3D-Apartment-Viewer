@@ -1,0 +1,252 @@
+dialog.furniture-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fafaf7;
+  color: #203e34;
+}
+.furniture-viewer [hidden] {
+  display: none !important;
+}
+.furniture-tools,
+.fv-filters,
+.fv-option,
+.fv-swatches {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.furniture-tools {
+  justify-content: space-between;
+  padding: 12px 4%;
+  background: white;
+  border-bottom: 1px solid #dedfd9;
+}
+.furniture-tools .brand {
+  color: var(--green);
+  font-size: 28px;
+}
+.fv-list,
+.fv-info {
+  overflow: auto;
+  padding: 32px 5%;
+}
+.furniture-viewer h1 {
+  font: normal clamp(32px, 4vw, 54px)/1.1 Georgia;
+  margin: 0 0 12px;
+  letter-spacing: -1px;
+}
+.furniture-viewer p,
+.fv-card small,
+.fv-option small {
+  color: #627169;
+  font-size: 13px;
+}
+.fv-filters {
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.fv-filters input,
+.fv-filters select {
+  width: auto;
+  min-width: 0;
+  padding: 12px;
+  background: white;
+  border: 1px solid #d5dad4;
+  border-radius: 7px;
+}
+.fv-filters input {
+  flex: 1 1 270px;
+}
+.fv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+  gap: 32px 20px;
+  padding-bottom: 50px;
+}
+button.fv-card {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  border: none;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-items: start;
+}
+.fv-card img,
+.fv-card > div:first-child {
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: #e8e5de;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.fv-card:hover img {
+  outline: 2px solid #426351;
+}
+.fv-card b {
+  font-size: 19px;
+}
+.fv-swatches {
+  gap: 5px;
+  margin-top: 3px;
+}
+.furniture-viewer i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #0002;
+}
+.fv-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 33%);
+  overflow: auto;
+}
+.fv-media {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+.fv-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.fv-media .bed-preview3d {
+  height: 100%;
+  min-width: 0;
+  contain: size;
+  border-radius: 0;
+}
+.fv-info {
+  padding: 32px 8%;
+  overflow-wrap: anywhere;
+}
+.fv-info h3 {
+  margin: 28px 0 12px;
+}
+.fv-info input {
+  max-width: 100%;
+}
+button.fv-option {
+  display: flex;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 14px;
+  white-space: normal;
+  text-align: left;
+}
+.fv-option small {
+  margin-left: auto;
+}
+.fv-option[aria-pressed="true"] {
+  border-color: #23563d;
+  background: #e3ede4;
+  color: #203e34;
+}
+@media (max-width: 760px) {
+  .fv-product {
+    display: block;
+  }
+  .fv-info {
+    padding: 20px;
+  }
+  .fv-media {
+    height: 45dvh;
+  }
+  .fv-filters select {
+    flex: 1;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .fv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 10px;
+  }
+  .fv-card b {
+    font-size: 15px;
+  }
+  .furniture-tools {
+    font-size: 12px;
+  }
+}
+.fv-add {
+  float: right;
+}
+.fv-guide {
+  margin: auto;
+  max-width: 560px;
+  padding: 24px;
+}
+.fv-guide p {
+  font-size: clamp(13px, 1.4vw, 18px);
+  line-height: 1.55;
+}
+.fv-create label {
+  display: block;
+  margin: 14px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fv-create input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.fv-sizes,
+.fv-shot,
+.fv-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fv-sizes label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.fv-shot {
+  font-size: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.fv-shot b {
+  margin-right: auto;
+}
+.fv-shot img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.fv-shot button {
+  padding: 5px;
+  font-size: 12px;
+}
+.fv-views img {
+  width: 22%;
+}
+.fv-create button.primary {
+  margin-top: 10px;
+}
+.fv-product:has(.fv-create) .fv-media {
+  background: #eeeae4;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .fv-add {
+    float: none;
+    margin-bottom: 16px;
+  }
+}

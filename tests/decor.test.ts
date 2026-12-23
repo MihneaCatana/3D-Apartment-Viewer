@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogue } from "../src/catalogue.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   blank,
   rectangle,
   makeItem,
   clone,
   validatePlan,
-} from "../src/model.ts";
-import { resolveObjectPlacements, objectsOverlap } from "../src/placement.ts";
-import { canWalk } from "../src/walkthrough.ts";
-import { vector } from "../src/render.ts";
+} from "../src/plan/model.ts";
+import { resolveObjectPlacements, objectsOverlap } from "../src/plan/geometry/placement.ts";
+import { canWalk } from "../src/rendering/three/walkthrough.ts";
+import { vector } from "../src/rendering/svg/render.ts";
 
 function room() {
   const p = blank("Home");

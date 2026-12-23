@@ -1,9 +1,10 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { renderSymbol } from "../src/symbols.ts";
-import { catalogue } from "../src/catalogue.ts";
-import { starter } from "../src/model.ts";
-import { applyMaterial } from "../src/appearance.ts";
+import { renderSymbol } from "../src/rendering/svg/symbols.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
+import { apartmentFurniture } from "../src/plan/items/apartment-furniture.ts";
+import { starter } from "../src/plan/model.ts";
+import { applyMaterial } from "../src/plan/items/appearance.ts";
 const out = ".impeccable/review/furniture";
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -103,6 +104,7 @@ const pieces = [
     { material: "metal", accentColor: "#c5d0cb" },
   ],
   ["Basket display", "bin", 700, 700, "#c3ae8a", { accentColor: "#ab9372" }],
+  ...apartmentFurniture.map(({name,shape,variants:[v]})=>[name,shape,v.width,v.depth,v.color,{}]),
 ];
 try {
   await page.setContent(
@@ -127,7 +129,7 @@ try {
     expect(b.bottom, b.shape).toBeLessThanOrEqual(100);
   }
   results.push({
-    name: "all sixteen furnished top views remain within their exact planning footprint",
+    name: "all furnished top views remain within their exact planning footprint",
     status: "pass",
   });
   const ids = await page
@@ -142,7 +144,7 @@ try {
     name: "all gradient and material definitions are unique across the furniture sheet",
     status: "pass",
   });
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   let plan = starter("Home", catalogue);
   plan.name = "Natural furniture study";
   for (const i of [...plan.items]) {

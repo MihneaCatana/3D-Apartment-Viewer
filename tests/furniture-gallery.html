@@ -25,9 +25,9 @@
 <body>
   <script type="module">
     import * as T from "three";
-    import { studio } from "/src/furniture/studio.ts";
-    import { furnitureWorkshop } from "/src/furniture3d.ts";
-    import { catalogue } from "/src/catalogue.ts";
+    import { studio } from "/src/rendering/three/furniture/studio.ts";
+    import { furnitureWorkshop } from "/src/rendering/three/furniture/workshop.ts";
+    import { catalogue } from "/src/plan/items/catalogue.ts";
     const r = new T.WebGLRenderer({
       antialias: true,
       preserveDrawingBuffer: true,

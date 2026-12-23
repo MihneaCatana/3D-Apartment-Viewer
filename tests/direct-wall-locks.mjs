@@ -1,5 +1,5 @@
 import { chromium, expect } from "@playwright/test";
-import { blank, rectangle } from "../src/model.ts";
+import { blank, rectangle } from "../src/plan/model.ts";
 const p = blank("Home");
 p.name = "Direct wall locks";
 p.walls = [
@@ -16,7 +16,7 @@ try {
     }),
     errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", "http://127.0.0.1:5175").href);
   const load = async (p) => {
     await page.getByRole("button", { name: "Import", exact: true }).click();
     await page

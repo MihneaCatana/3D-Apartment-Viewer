@@ -1,7 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
-import { blank, rectangle, makeItem, validatePlan, uid } from "../src/model.ts";
-import { catalogue } from "../src/catalogue.ts";
+import { blank, rectangle, makeItem, validatePlan, uid } from "../src/plan/model.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 
 const browser = await chromium.launch({
   headless: true,
@@ -75,6 +75,7 @@ const fixture = () => {
   p.name = "Editing interaction fixture";
   rectangle(p, { x: 0, y: 0 }, { x: 4000, y: 4000 }, "Room A");
   rectangle(p, { x: 4000, y: 0 }, { x: 8000, y: 4000 }, "Room B");
+  p.rooms.forEach((room) => { room.locked = false; });
   p.items = [
     makeItem(catalogue[0], catalogue[0].variants[0], { x: 2000, y: 2000 }),
     makeItem(catalogue[0], catalogue[0].variants[0], { x: 6000, y: 2000 }),
@@ -82,7 +83,7 @@ const fixture = () => {
   return p;
 };
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
   await expect(page.locator("#save-status")).toHaveText("Saved on this device");
   await check(
     "whole-wall drag changes both connected room boundaries in one undo step",
@@ -345,11 +346,11 @@ try {
     async () => {
       const p = fixture();
       await load(p);
-      await drag({ x: 2000, y: 2000 }, { x: 2600, y: 2400 }, ["Alt"]);
+      await drag({ x: 2000, y: 2000 }, { x: 3200, y: 2800 }, ["Alt"]);
       let n = await snapshot();
       expect(n.items.length).toBe(3);
       expect(n.items[0].x).toBe(2000);
-      expect(n.items[2].x).toBeCloseTo(2600, 0);
+      expect(n.items[2].x).toBeCloseTo(3200, 0);
       await undo();
       expect((await snapshot()).items.length).toBe(2);
       await page.locator("#element-picker").selectOption(p.items[0].id);
@@ -373,7 +374,7 @@ try {
       const touch = await touchContext.newPage();
       touch.on("pageerror", (e) => errors.push(e.message));
       const p = fixture();
-      await touch.goto(process.env.BASE_URL || "http://127.0.0.1:5175");
+      await touch.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175").href);
       await expect(touch.locator("#save-status")).toHaveText(
         "Saved on this device",
       );

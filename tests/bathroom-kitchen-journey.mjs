@@ -1,8 +1,8 @@
 import {chromium,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
-import {blank,rectangle,validatePlan,makeItem} from '../src/model.ts';
-import {catalogue} from '../src/catalogue.ts';
-import {objectTouchesWall,objectsOverlap} from '../src/placement.ts';
+import {blank,rectangle,validatePlan,makeItem} from '../src/plan/model.ts';
+import {catalogue} from '../src/plan/items/catalogue.ts';
+import {objectTouchesWall,objectsOverlap} from '../src/plan/geometry/placement.ts';
 const out='.impeccable/review/bathroom-kitchen';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Users/mihne/.agent-browser/browsers/chrome-157.0.8103.78/chrome.exe'});
 const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true}),page=await context.newPage(),results=[],errors=[];
@@ -15,7 +15,7 @@ const click=async(x,y)=>{const q=await pos(x,y);await page.mouse.click(q.x,q.y);
 const snapshot=async()=>{await page.getByRole('button',{name:'Export plan',exact:true}).click();const d=page.waitForEvent('download');await page.getByRole('button',{name:/Editable project/}).click();const p=validatePlan(JSON.parse(await fs.readFile(await(await d).path(),'utf8')));await page.getByRole('button',{name:'Close dialog'}).click();return p;};
 const clear=p=>{for(let k=0;k<p.items.length;k++){const i=p.items[k];for(const w of p.walls)expect(objectTouchesWall(i,w)).toBe(false);for(const o of p.items.slice(k+1))expect(objectsOverlap(i,o)).toBe(false);}};
 try{
- await page.goto(process.env.BASE_URL||'http://127.0.0.1:5175');await expect(page.locator('#save-status')).toHaveText('Saved on this device');
+ await page.goto(new URL("#shop", process.env.BASE_URL||'http://127.0.0.1:5175').href);await expect(page.locator('#save-status')).toHaveText('Saved on this device');
  await check('all four proposed room layouts preview, insert as one action and undo without changing the original room',async()=>{
   for(const [kind,count]of[['straight',5],['l-shaped',5],['galley',6],['compact-bath',3]]){
    const p=fixture();await load(p);await page.locator('#element-picker').selectOption(p.rooms[0].id);await page.getByRole('button',{name:'Add kitchen or bathroom layout'}).click();

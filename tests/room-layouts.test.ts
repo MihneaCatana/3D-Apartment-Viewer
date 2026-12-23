@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blank,rectangle,clone,corners,inside,makeItem} from '../src/model.ts';
-import {catalogue} from '../src/catalogue.ts';
-import {objectsOverlap,objectTouchesWall} from '../src/placement.ts';
-import {buildRoomLayout,roomLayouts} from '../src/room-layouts.ts';
+import {blank,rectangle,clone,corners,inside,makeItem} from '../src/plan/model.ts';
+import {catalogue} from '../src/plan/items/catalogue.ts';
+import {objectsOverlap,objectTouchesWall} from '../src/plan/geometry/placement.ts';
+import {buildRoomLayout,roomLayouts} from '../src/plan/templates/room-layouts.ts';
 
 for(const layout of roomLayouts)test(`${layout.name} creates a complete editable, collision-free layout`,()=>{
  const p=blank('Home');rectangle(p,{x:0,y:0},{x:5000,y:5000},'Room');const before=JSON.stringify(p),result=buildRoomLayout(p,p.rooms[0].id,layout.id,catalogue);

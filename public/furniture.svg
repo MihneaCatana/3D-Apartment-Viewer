@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300">
+ <defs>
+  <linearGradient id="oak" x2=".8" y2="1">
+   <stop stop-color="#f6c68b"/><stop offset=".45" stop-color="#b57642"/><stop offset="1" stop-color="#643c24"/>
+  </linearGradient>
+  <linearGradient id="back" x2=".18" y2="1">
+   <stop stop-color="#ffbb86"/><stop offset=".1" stop-color="#e69059"/><stop offset=".68" stop-color="#c3653e"/><stop offset="1" stop-color="#8f3920"/>
+  </linearGradient>
+  <linearGradient id="side">
+   <stop stop-color="#c66b43"/><stop offset=".28" stop-color="#a44c2b"/><stop offset="1" stop-color="#7e321d"/>
+  </linearGradient>
+  <linearGradient id="seat" x2="0" y2="1">
+   <stop stop-color="#ad4926"/><stop offset=".38" stop-color="#f8a871"/><stop offset=".61" stop-color="#f9aa76"/><stop offset=".8" stop-color="#dd7746"/><stop offset="1" stop-color="#b65431"/>
+  </linearGradient>
+  <filter id="soft" x="-80%" y="-100%" width="260%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="weave" color-interpolation-filters="sRGB">
+   <feTurbulence baseFrequency=".7" numOctaves="3" result="noise"/>
+   <feComposite in="noise" in2="SourceGraphic" operator="in" result="texture"/>
+   <feBlend in="SourceGraphic" in2="texture" mode="soft-light"/>
+  </filter>
+  <path id="fabric" d="M183 129L172 78Q167 50 193 44Q220 35 247 39L336 54Q362 58 357 90L338 183Q335 200 311 211L266 232Q255 237 239 233L132 206Q119 202 118 188L114 152Q112 129 135 126Z"/>
+ </defs>
+ <g fill="#76442a" filter="url(#soft)"><ellipse cx="260" cy="248" rx="131" ry="15" opacity=".17"/><path d="M120 226l130 38 143-35-149-22z" opacity=".18"/></g>
+ <g fill="url(#oak)">
+  <path d="M309 192l14 3 14 48-10 3zM185 178l12 4-10 43-9-2z"/>
+  <path d="M144 186l18 5-24 58-10-3zM242 209l16 1 4 60-11 2z"/>
+ </g>
+ <path fill="#62351f" d="M148 204l9-1-19 46-4-1zm104 20 6-1 4 47-5 1z"/>
+ <use href="#fabric" fill="url(#side)"/>
+ <path fill="url(#back)" d="M184 151l-14-77q-4-25 16-29 17-5 34-1l91 16q17 4 14 27l-17 84z"/>
+ <path fill="url(#side)" d="M123 149l54-32 19 4 6 46-72 22z"/>
+ <path fill="url(#back)" d="M115 183l-3-45q-1-17 15-24l39-16q15-6 28 3l2 15-48 24 6 52q-26 16-39-9z"/>
+ <path fill="url(#seat)" d="M147 158l55-26 97 20-30 65q-8 9-30 6l-86-21q-12-5-6-44z"/>
+ <path fill="url(#back)" d="M179 74q-5-22 18-21l98 17q19 3 16 22l-11 52q-2 17-23 13l-76-15q-12-3-14-18z"/>
+ <path fill="url(#side)" d="M235 212l-1-49q0-18 17-25l66-24q28-10 25 17l-5 56q-1 11-14 17l-61 30q-26 7-27-22z"/>
+ <path fill="url(#back)" d="M235 218l-3-53q-1-18 16-25l66-26q21-8 27 7l-69 31q-9 5-9 19l-1 45q0 17-13 18-13 0-14-16z"/>
+ <path fill="none" stroke="#ffcca0" stroke-opacity=".62" stroke-width="1.5" d="M266 224l1-57q0-10 10-15l57-26M151 167q2-5 14-2l63 14m-84-30q-1-15-10-17m49-57q-3-23 15-19l94 16q19 3 15 23"/>
+ <use href="#fabric" fill="#b8704b" filter="url(#weave)" opacity=".28"/>
+</svg>

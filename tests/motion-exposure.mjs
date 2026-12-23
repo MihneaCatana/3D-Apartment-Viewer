@@ -13,7 +13,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:5175/");
+  await page.goto(new URL("#shop", process.env.BASE_URL || "http://127.0.0.1:5175/").href);
   await click("New plan");
   await page.locator('[data-apartment="3"]').click();
   await click("View in 3D");

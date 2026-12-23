@@ -1,21 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogue } from "../src/catalogue.ts";
+import { catalogue } from "../src/plan/items/catalogue.ts";
 import {
   blank,
   makeItem,
   clone,
   validatePlan,
   itemLines,
-} from "../src/model.ts";
+} from "../src/plan/model.ts";
 import {
   customizeItem,
   applyMaterial,
   copyLook,
   pasteLook,
-} from "../src/appearance.ts";
-import { renderSymbol } from "../src/symbols.ts";
-import { vector, csv } from "../src/render.ts";
+} from "../src/plan/items/appearance.ts";
+import { renderSymbol } from "../src/rendering/svg/symbols.ts";
+import { vector, csv } from "../src/rendering/svg/render.ts";
 
 const fixture = () => {
   const p = blank(),

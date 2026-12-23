@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apartment } from "../src/apartments.ts";
-import { validatePlan, clone, itemLines } from "../src/model.ts";
-import { renderSymbol } from "../src/symbols.ts";
+import { apartment } from "../src/plan/templates/apartments.ts";
+import { validatePlan, clone, itemLines } from "../src/plan/model.ts";
+import { renderSymbol } from "../src/rendering/svg/symbols.ts";
 test("bed choices and headboard round-trip and group as configured", () => {
   const p = apartment(2),
     bed = p.items.find((i) => i.shape === "bed")!;
