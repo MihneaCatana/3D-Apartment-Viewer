@@ -34,7 +34,7 @@ export function createMaterials(onChange = () => {}) {
       request = Promise.all(
         ["diff", "nor_gl", "rough"].map(async (channel) => {
           const map = await loader.loadAsync(
-            "/materials/" + file + "_" + channel + "_1k.jpg",
+            import.meta.env.BASE_URL + "materials/" + file + "_" + channel + "_1k.jpg",
           );
           if (disposed) {
             map.dispose();
