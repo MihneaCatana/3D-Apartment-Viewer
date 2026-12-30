@@ -80,7 +80,7 @@ export function Viewer3D({
     scene.environmentIntensity = 0.19;
     let disposed = false;
     const exterior = new HDRLoader().load(
-      "/materials/rooftop_day_1k.hdr",
+      import.meta.env.BASE_URL + "materials/rooftop_day_1k.hdr",
       (texture) => {
         if (disposed) {
           texture.dispose();

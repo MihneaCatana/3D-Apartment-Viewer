@@ -13,7 +13,7 @@ export function buildScene(p: Plan, invalidate = () => {}) {
     const cached = finishes.get(name);
     if (cached) return cached;
     const texture = new T.TextureLoader().load(
-      "/materials/" + name + "_diff_1k.jpg",
+      import.meta.env.BASE_URL + "materials/" + name + "_diff_1k.jpg",
       invalidate,
     );
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
